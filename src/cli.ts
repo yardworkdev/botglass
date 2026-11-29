@@ -14,6 +14,7 @@ import { parseUrlList, loadSitemap } from "./sitemap.js";
 import { createPlaywrightRenderer } from "./render.js";
 import { renderRunText, renderCompactText, summarise } from "./report/text.js";
 import { renderHtml } from "./report/html.js";
+import { writeCard } from "./card.js";
 import { buildRunReport } from "./report/run.js";
 import { compactRun } from "./report/compact.js";
 import { runMcpServer } from "./mcp.js";
@@ -43,6 +44,9 @@ Options
   --samples              Print the first missing sentences for js-dependent pages
   --json <file>          Write the full report as JSON
   --html <file>          Write a standalone HTML report
+  --image <file>         Write the result as a 1200x630 PNG card, for a post or
+                         an issue (needs Playwright; one page per card)
+  --theme <light|dark>   Card colours (default: light)
   --compact              Small, agent-sized output: verdicts and fixes, no page text
   --baseline <file>      Compare against a saved baseline and list what changed
   --update-baseline      Overwrite the baseline file with this run
@@ -138,6 +142,8 @@ async function main(argv: string[]): Promise<void> {
         samples: { type: "boolean" },
         json: { type: "string" },
         html: { type: "string" },
+        image: { type: "string" },
+        theme: { type: "string" },
         baseline: { type: "string" },
         "update-baseline": { type: "boolean" },
         compact: { type: "boolean" },
@@ -324,6 +330,24 @@ async function main(argv: string[]): Promise<void> {
   if (htmlPath) {
     await writeFile(htmlPath, renderHtml(report), "utf8");
     if (!flag("quiet")) process.stdout.write(`HTML written to ${htmlPath}\n`);
+  }
+
+  const imagePath = str("image");
+  if (imagePath) {
+    const theme = str("theme") ?? "light";
+    if (theme !== "light" && theme !== "dark") fail('--theme takes "light" or "dark"');
+    if (report.pages.length !== 1) {
+      fail("--image writes one card per run, so it needs exactly one page: audit a single URL or pass --max-pages 1");
+    }
+    const page = report.pages[0] as PageReport;
+    try {
+      await writeCard(report, page, imagePath, { theme });
+    } catch (err) {
+      // A card that cannot be written is a failed request, not an internal
+      // error: say what is missing in one line and keep the stack out of it.
+      fail(err instanceof Error ? err.message : String(err));
+    }
+    if (!flag("quiet")) process.stdout.write(`Card written to ${imagePath}\n`);
   }
 
   if (report.gate.failed) {

@@ -187,6 +187,9 @@ botglass <url> <url> [options]   # several URLs in one run
 --samples              Print the first missing sentences for js-dependent pages
 --json <file>          Write the full report as JSON
 --html <file>          Write a standalone HTML report
+--image <file>         Write the result as a 1200x630 PNG card (needs Playwright;
+                       one page per card)
+--theme <light|dark>   Card colours (default: light)
 --compact              Agent-sized output: verdicts and fixes, no page text
 --baseline <file>      Compare against a saved baseline and list what changed
 --update-baseline      Overwrite the baseline file with this run
@@ -200,6 +203,22 @@ botglass <url> <url> [options]   # several URLs in one run
 --quiet                Write no terminal report
 --list-bots            Print the crawler identities and exit
 ```
+
+## A card you can post
+
+```bash
+botglass https://example.com --render --image card.png
+```
+
+One page's result as a 1200×630 PNG: the count, the verdict per crawler, the URL, the time,
+and the sentence that keeps it honest — every request carried the crawler's user agent, not
+its IP range, so the number is what the site returns to a request claiming to be that bot.
+No logo, no links, no tracking pixel; the file works pasted into a post, an issue or a chat.
+
+It prints only what the run measured. Without `--render` the card says *browser render not
+measured* rather than filling the gap, and a page that answered an error says so instead of
+showing an empty table. One card per run: with several pages, audit them one at a time or
+pass `--max-pages 1`.
 
 ## Batch mode
 
@@ -276,7 +295,7 @@ it after comparing, so the next run measures against the newest state.
 
 ```bash
 npm install
-npm test              # 140 tests: unit, fixture-server integration, real CLI subprocess
+npm test              # 148 tests: unit, fixture-server integration, real CLI subprocess
 npm run build         # tsc -> dist/
 ```
 

@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased
+
+- **`--image <file>` writes the result as a 1200×630 PNG card**, for a post, an issue or a
+  chat, with `--theme light|dark`. The card carries the count, the verdict per crawler, the
+  URL, the fetch time and the caveat that bounds the number: every request carried the
+  crawler's user agent, not its IP range. It prints "browser render not measured" rather than
+  filling the gap when `--render` was not used, and it says so when the page answered an
+  error instead of showing a table that looks like a result.
+- The card is built from `cardHtml`, a pure function, so the layout is testable without a
+  browser. `test/card-layout.test.ts` measures the rendered height in Chromium across both
+  themes and three verdict shapes and fails if anything — the caveat included — falls
+  outside the 630px frame. It skips, with a reason, where no browser is installed.
+- Card copy says "Eight crawlers", not "Eight AI crawlers": Googlebot and CCBot are in every
+  run and are not AI crawlers.
+- `npm run build` now clears `dist/` first. Stale compiled tests from another branch were
+  being picked up by `npm test` and failing the suite of the branch you were actually on.
+
 ## 0.4.3 — 2026-11-21
 
 - First npm publication, so the documented command is `npx botglass` instead of a
