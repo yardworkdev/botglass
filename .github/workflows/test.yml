@@ -19,4 +19,7 @@ jobs:
           node-version: ${{ matrix.node }}
           cache: npm
       - run: npm ci
+      # The card layout test and the --image CLI test need a real browser; without
+      # one they skip, which would leave the one visual rule unpinned in CI.
+      - run: npx playwright install --with-deps chromium
       - run: npm test

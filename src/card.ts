@@ -282,7 +282,20 @@ export async function writeCard(
   }
 
   const html = cardHtml(report, page, options);
-  const browser = await playwright.chromium.launch({ args: ["--no-sandbox"] });
+  let browser;
+  try {
+    browser = await playwright.chromium.launch({ args: ["--no-sandbox"] });
+  } catch (err) {
+    // Playwright installed but no browser downloaded is the common case on CI
+    // and on a fresh clone. Name the command instead of relaying a stack.
+    const detail = err instanceof Error ? err.message : String(err);
+    const missing = /Executable doesn't exist|browserType\.launch/i.test(detail);
+    throw new Error(
+      missing
+        ? "A card needs a Chromium that Playwright can start: run `npx playwright install chromium`, then repeat with --image."
+        : detail,
+    );
+  }
   try {
     const tab = await browser.newPage({
       viewport: { width: 1200, height: 630 },

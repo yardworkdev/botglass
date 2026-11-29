@@ -297,8 +297,11 @@ test("--image writes a real 1200x630 card when a browser is available", async (t
   for (const file of [path]) await rm(file, { force: true });
   // Keep the fixture's own waits short; the card is rendered from the report.
   const result = await botglass(`${fixture.base}/ssr`, "--bots", "GPTBot", "--delay", "0", "--image", path, "--quiet");
-  if (result.code === 2 && /needs Playwright/.test(result.stderr)) {
-    t.skip("playwright not installed here");
+  // Two ways the environment can be short: no Playwright, or Playwright with
+  // no browser downloaded. Both mean "nothing to assert here", not "the card is
+  // broken", and the CLI is expected to say which in one line.
+  if (result.code === 2 && /(needs Playwright|needs a Chromium)/.test(result.stderr)) {
+    t.skip(result.stderr.trim());
     return;
   }
   assert.equal(result.code, 0, result.stderr);
