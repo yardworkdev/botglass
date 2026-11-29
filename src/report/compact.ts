@@ -35,6 +35,11 @@ export interface CompactPage {
   httpStatus: number | null;
   words: number;
   renderedWords: number | null;
+  /**
+   * What the browser render did. `null` when --render was not asked for; `ok: false` carries the
+   * reason, so an agent reading only the JSON can tell a skipped render from a page that needs none.
+   */
+  render: { ok: boolean; error: string | null } | null;
   worst: Verdict;
   /** Declared `Content-Usage: train-ai` value, or null when the site says nothing. */
   trainAi: string | null;
@@ -68,6 +73,7 @@ export function compactPage(page: PageReport): CompactPage {
       : page.render?.ok
         ? page.render.wordCount
         : null,
+    render: page.render ? { ok: page.render.ok, error: page.render.ok ? null : page.render.error } : null,
     worst: worstVerdict(page),
     trainAi: page.usage?.trainAi ?? null,
     bots: page.bots.map((bot) => ({

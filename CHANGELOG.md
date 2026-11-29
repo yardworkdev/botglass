@@ -15,6 +15,10 @@
 - Docs: the sample output header says 0.4.3 (it still said 0.3.0), the `--render` section
   says where Playwright is looked up, and the 0.4.3 entry below is corrected — the npm
   registry has no botglass package, so installs use the release asset.
+- The compact JSON (`--compact --json`) now says whether the browser render ran: `render` is
+  `{ok, error}` when `--render` was used and `null` when it was not, so an agent reading the
+  file can tell a skipped render from a page that needed none. Before, `renderedWords` was
+  `null` in both cases and the reason existed only in the terminal output. One test.
 
 ## 0.4.3 — 2026-11-21
 
