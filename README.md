@@ -295,7 +295,7 @@ it after comparing, so the next run measures against the newest state.
 
 ```bash
 npm install
-npm test              # 148 tests: unit, fixture-server integration, real CLI subprocess
+npm test              # 154 tests: unit, fixture-server integration, real CLI subprocess
 npm run build         # tsc -> dist/
 ```
 

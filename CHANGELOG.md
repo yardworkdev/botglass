@@ -14,6 +14,12 @@
   outside the 630px frame. It skips, with a reason, where no browser is installed.
 - Card copy says "Eight crawlers", not "Eight AI crawlers": Googlebot and CCBot are in every
   run and are not AI crawlers.
+- `--image` finds Playwright where the user installed it, not only next to botglass itself.
+  A global install or an `npx` cache run inside a project that has Playwright used to answer
+  "A card needs Playwright to render the image" even when Playwright was right there; the
+  card now looks in the working directory, then in the directory npm was invoked from
+  (`INIT_CWD`), then in botglass's own tree. Verified by installing the packed tarball into a
+  clean prefix and writing a real 2400×1260 card from a separate project.
 - `npm run build` now clears `dist/` first. Stale compiled tests from another branch were
   being picked up by `npm test` and failing the suite of the branch you were actually on.
 

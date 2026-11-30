@@ -13,6 +13,7 @@
  * reason `--render` is.
  */
 
+import { loadPlaywright } from "./browser.js";
 import { escapeHtml } from "./report/html.js";
 import type { PageReport, RunReport, Verdict } from "./types.js";
 
@@ -248,21 +249,6 @@ const NOT_INSTALLED =
   "A card needs Playwright to render the image: run `npm i -D playwright && npx playwright install chromium`, " +
   "then repeat with --image.";
 
-interface PlaywrightModule {
-  chromium: {
-    launch(options?: Record<string, unknown>): Promise<{
-      newPage(options?: Record<string, unknown>): Promise<{
-        goto(url: string, options?: Record<string, unknown>): Promise<unknown>;
-        evaluate<T>(fn: () => T): Promise<T>;
-        waitForTimeout(ms: number): Promise<void>;
-        screenshot(options?: Record<string, unknown>): Promise<unknown>;
-        close(): Promise<void>;
-      }>;
-      close(): Promise<void>;
-    }>;
-  };
-}
-
 /**
  * Write the card as a PNG at 1200×630 (2400×1260 at 2× so it stays sharp in a
  * post). Playwright is imported at run time, exactly like the renderer.
@@ -273,13 +259,8 @@ export async function writeCard(
   outPath: string,
   options: CardOptions,
 ): Promise<void> {
-  let playwright: PlaywrightModule;
-  try {
-    const specifier = "playwright";
-    playwright = (await import(specifier)) as unknown as PlaywrightModule;
-  } catch {
-    throw new Error(NOT_INSTALLED);
-  }
+  const playwright = await loadPlaywright();
+  if (!playwright) throw new Error(NOT_INSTALLED);
 
   const html = cardHtml(report, page, options);
   let browser;
