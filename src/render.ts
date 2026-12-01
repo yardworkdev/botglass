@@ -5,20 +5,13 @@
  * wants the per-bot fetch never downloads a browser. If it is missing, the CLI
  * explains how to add it and carries on with the rest of the audit.
  *
- * Where Playwright is looked for matters. The tool is usually run from a
- * directory that is not its own: `npx -y github:yardworkdev/botglass#v0.4.3`
- * unpacks into a cache and a global install lives in a prefix, so resolving
- * "playwright" from this module's own location alone fails for every documented
- * install except a clone — even when Playwright is installed in the project the
- * user is auditing from. The working directory is therefore tried first, then
- * the directory npm was invoked from, and only then the ordinary resolution path
- * that serves a clone.
+ * Where Playwright is looked for matters, and it is looked for in one place only:
+ * `browser.ts` tries the directory the user ran from, then the directory npm was
+ * invoked from, then botglass's own tree. Both renderers use it, so the two
+ * cannot drift apart again.
  */
 
-import { createRequire } from "node:module";
-import { join } from "node:path";
-import { pathToFileURL } from "node:url";
-
+import { loadPlaywright } from "./browser.js";
 import type { Renderer, RenderResult } from "./types.js";
 
 export const NOT_INSTALLED =
@@ -29,20 +22,6 @@ export const NOT_INSTALLED =
 
 export const NO_BROWSER =
   "Playwright is installed but its Chromium build is missing. Run `npx playwright install chromium`.";
-
-export interface PlaywrightModule {
-  chromium: {
-    launch(options?: Record<string, unknown>): Promise<{
-      newPage(options?: Record<string, unknown>): Promise<{
-        goto(url: string, options?: Record<string, unknown>): Promise<unknown>;
-        title(): Promise<string>;
-        evaluate<T>(fn: () => T): Promise<T>;
-        close(): Promise<void>;
-      }>;
-      close(): Promise<void>;
-    }>;
-  };
-}
 
 export interface PlaywrightRendererOptions {
   timeoutMs: number;
@@ -56,51 +35,6 @@ function explainLaunchError(message: string): string {
     return `${message.split("\n")[0]}\n${NO_BROWSER}`;
   }
   return message;
-}
-
-/** Directories whose node_modules are searched before this module's own. */
-function searchDirs(): string[] {
-  const dirs = [process.cwd()];
-  const initCwd = process.env.INIT_CWD;
-  if (initCwd && initCwd !== process.cwd()) dirs.push(initCwd);
-  return dirs;
-}
-
-function asPlaywrightModule(loaded: unknown): PlaywrightModule | null {
-  if (!loaded || typeof loaded !== "object") return null;
-  const direct = loaded as PlaywrightModule;
-  if (direct.chromium) return direct;
-  const viaDefault = (loaded as { default?: PlaywrightModule }).default;
-  return viaDefault && viaDefault.chromium ? viaDefault : null;
-}
-
-async function importFrom(dir: string): Promise<PlaywrightModule | null> {
-  try {
-    const requireFrom = createRequire(join(dir, "package.json"));
-    const resolved = requireFrom.resolve("playwright");
-    return asPlaywrightModule(await import(pathToFileURL(resolved).href));
-  } catch {
-    return null;
-  }
-}
-
-async function importBare(): Promise<PlaywrightModule | null> {
-  try {
-    // Keep the specifier opaque so TypeScript does not need playwright types.
-    const specifier = "playwright";
-    return asPlaywrightModule(await import(specifier));
-  } catch {
-    return null;
-  }
-}
-
-/** Playwright from the caller's project first, then the module's own tree. */
-export async function loadPlaywright(): Promise<PlaywrightModule | null> {
-  for (const dir of searchDirs()) {
-    const found = await importFrom(dir);
-    if (found) return found;
-  }
-  return importBare();
 }
 
 export async function createPlaywrightRenderer(
