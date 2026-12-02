@@ -81,3 +81,10 @@ test("a URL list ignores blanks, comments, and adds https when missing", () => {
   `);
   assert.deepEqual(urls, ["https://example.com/one", "https://example.com/two"]);
 });
+
+test("a bad line is named by file and line, not thrown as a URL error", () => {
+  assert.throws(
+    () => parseUrlList("https://ok.example\n\nfile:///etc/passwd", "list.txt"),
+    /list\.txt line 3: file:\/\/\/etc\/passwd is not an http\(s\) URL/,
+  );
+});

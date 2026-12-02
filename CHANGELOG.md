@@ -1,6 +1,40 @@
 # Changelog
 
-## 0.4.4 — unreleased
+## 0.4.5 — unreleased
+
+Found by running the 0.4.4 tarball from an empty prefix against 50 hostile but
+plausible inputs (a stalled server, a bad certificate, a 500 on robots.txt, a
+paste of `file:///etc/passwd`, a corrupt baseline file). Every line below is a
+case where the report said something untrue or unactionable.
+
+- **The report now names why a fetch failed.** `fetch` throws one error whose
+  message is always "fetch failed"; the reason is in its `cause`. DNS failure,
+  connection refused, an expired or self-signed certificate, a timeout and a
+  body that ended early each get their own sentence. Before this, a self-signed
+  staging site and a typo in a hostname produced the same text: `fetch failed:
+  fetch failed`.
+- **A page that never arrived no longer gets content advice.** With the body
+  cut off mid-response the report said "Only 0 words of text in the HTML: put
+  the page's main copy in the server response, not behind a script" — advice
+  about a page nobody had read. Word-count advice now requires a completed
+  fetch.
+- **An unreadable robots.txt is reported as what crawlers treat it as.** A
+  5xx or 429 on `/robots.txt` used to print "bot allowed" for all eight bots
+  with no note; RFC 9309 says a crawler that cannot read the file must treat
+  the site as disallowed until it can. A robots.txt served as HTML (an SPA
+  fallback) is named too. A 404 stays quiet, because that is a normal site.
+- **Bad input is one sentence, not a stack trace.** An empty argument, a line
+  of junk in a `--urls` file (named with its line number) and a non-http scheme
+  are usage errors with a plain message. `file:///etc/passwd` used to be
+  rewritten into `https://file///etc/passwd` and audited.
+- **A corrupt baseline is refused instead of overwritten.** Silently replacing
+  it made the next diff report "no changes", which reads as "the fix changed
+  nothing". The file is now left untouched; `--update-baseline` is the explicit
+  way to replace one.
+- `--timeout` says what it always meant: per request, one request per crawler,
+  so a site that stops answering costs up to 8x the value.
+
+## 0.4.4 — never published; every change below ships in 0.4.5
 
 - **A refusal at the edge is no longer reported as a broken site.** When a crawler and a
   plain browser both receive HTTP 401/403/429/451, the verdict reason now says the edge

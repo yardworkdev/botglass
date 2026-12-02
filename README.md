@@ -195,7 +195,9 @@ botglass <url> <url> [options]   # several URLs in one run
 --update-baseline      Overwrite the baseline file with this run
 --fail-on <verdicts>   Comma-separated verdicts that should exit 1
 --max-js-only <0..1>   Fail when more than this share of rendered text is JS-only
---timeout <ms>         Per-request timeout (default 15000)
+--timeout <ms>         Per-request timeout (default 15000). The crawlers are
+                       fetched one at a time, so a site that stops answering
+                       costs up to 8x this; --concurrency parallelises pages
 --delay <ms>           Delay between requests to the same host (default 400)
 --concurrency <n>      Pages audited in parallel (default 1)
 --no-robots            Skip robots.txt

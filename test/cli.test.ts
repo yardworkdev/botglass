@@ -312,3 +312,40 @@ test("--image writes a real 1200x630 card when a browser is available", async (t
   assert.equal(png.readUInt32BE(20), 1260);
 });
 
+
+/**
+ * The first thing a stranger does with a new CLI is paste the wrong thing. A
+ * stack trace is not an answer.
+ */
+test("an empty URL is a usage error in one line, with no stack", async () => {
+  const result = await botglass("");
+  assert.equal(result.code, 2);
+  assert.match(result.stderr, /is empty/);
+  assert.doesNotMatch(result.stderr, /\n\s+at /);
+});
+
+test("a non-http scheme is refused instead of being rewritten into a fetch", async () => {
+  const result = await botglass("file:///etc/passwd");
+  assert.equal(result.code, 2);
+  assert.match(result.stderr, /not an http\(s\) URL/);
+  assert.doesNotMatch(result.stderr, /at /);
+});
+
+test("a corrupt baseline is refused, not silently replaced", async () => {
+  const path = join(workdir, "corrupt.json");
+  await writeFile(path, '{"pages":', "utf8");
+  const result = await botglass(`${fixture.base}/ssr`, "--bots", "GPTBot", "--delay", "0", "--baseline", path);
+  assert.equal(result.code, 2);
+  assert.match(result.stderr, /cannot read the baseline/);
+  assert.match(result.stderr, /--update-baseline/);
+  assert.equal(await readFile(path, "utf8"), '{"pages":', "the file must be left exactly as it was");
+});
+
+test("--update-baseline is the explicit way to replace one", async () => {
+  const path = join(workdir, "replace.json");
+  await writeFile(path, '{"pages":', "utf8");
+  const result = await botglass(`${fixture.base}/ssr`, "--bots", "GPTBot", "--delay", "0", "--baseline", path, "--update-baseline");
+  assert.equal(result.code, 0);
+  const written = JSON.parse(await readFile(path, "utf8")) as { tool: string };
+  assert.equal(written.tool, "botglass");
+});

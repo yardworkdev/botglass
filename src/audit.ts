@@ -59,12 +59,19 @@ export async function loadRobots(
       error: `HTTP ${outcome.status} (treated as allow all)`,
     };
   }
+  const groups = parseRobots(outcome.body);
+  // A robots.txt that is really an HTML page is a common misconfiguration: the
+  // server falls back to index.html for every path. It yields no rules, which
+  // reads as "allowed" everywhere, so say what happened instead of staying quiet.
+  const htmlInstead = groups.length === 0 && /^\s*</.test(outcome.body.slice(0, 200));
   return {
     available: true,
     url: robotsUrl,
     status: outcome.status,
-    groups: parseRobots(outcome.body),
-    error: null,
+    groups,
+    error: htmlInstead
+      ? "it is an HTML page, not a robots file (usually a fallback that serves index.html for every path)"
+      : null,
   };
 }
 
@@ -224,6 +231,7 @@ export function collectFindings(
   jsOnly: JsOnlyReport | null,
   renderError: string | null,
   spaShell = false,
+  robots: RobotsCache | null = null,
 ): Finding[] {
   const findings: Finding[] = [];
   const byVerdict = new Map<Verdict, string[]>();
@@ -246,6 +254,24 @@ export function collectFindings(
       level: "error",
       message: `${what} (HTTP ${baseline.status}). Nothing below is a content verdict until that is answered.`,
     });
+  }
+
+  if (robots && robots.error && !robots.available) {
+    // RFC 9309: a robots.txt a crawler cannot read is not "no rules", it is
+    // "do not crawl". Saying "bot allowed" over a broken robots.txt is the one
+    // false reassurance a checker must not give.
+    const detail = robots.error.replace(/ \(treated as allow all\)$/, "");
+    const status = /\bHTTP (\d{3})\b/.exec(detail)?.[1];
+    const consequence =
+      status === "429" || (status !== undefined && Number(status) >= 500)
+        ? "A crawler that cannot read robots.txt must treat the whole site as disallowed until it can (RFC 9309), Google included; fix this before the rows below mean anything."
+        : "Without a readable robots.txt there are no rules, so every crawler is allowed by default; check that /robots.txt is served by the site and not by a proxy error page.";
+    findings.push({
+      level: "warn",
+      message: `robots.txt at ${robots.url} could not be read (${detail}). ${consequence}`,
+    });
+  } else if (robots && robots.error) {
+    findings.push({ level: "info", message: `robots.txt at ${robots.url} was served, but ${robots.error}.` });
   }
 
   const jsDependent = byVerdict.get("js-dependent");
@@ -415,7 +441,7 @@ export async function auditUrl(
   const spaShell = shellCheck.shell && jsOnly === null;
 
   const verdicts = results.map((bot) => decideVerdict({ bot, baseline, jsOnly, spaShell }));
-  const findings = collectFindings(baseline, verdicts, jsOnly, renderError, spaShell);
+  const findings = collectFindings(baseline, verdicts, jsOnly, renderError, spaShell, robots);
   const usage = resolveUsage(robots.groups, pathWithQueryOf(url), BASELINE.robotsToken);
 
   const page = {

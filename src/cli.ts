@@ -11,6 +11,7 @@ import { parseArgs } from "node:util";
 import { BASELINE, BOTS, selectBots } from "./bots.js";
 import { auditUrl } from "./audit.js";
 import { parseUrlList, loadSitemap } from "./sitemap.js";
+import { toFetchableUrl } from "./fetch.js";
 import { createPlaywrightRenderer } from "./render.js";
 import { renderRunText, renderCompactText, summarise } from "./report/text.js";
 import { renderHtml } from "./report/html.js";
@@ -54,7 +55,8 @@ Options
                          (e.g. js-dependent,ua-blocked,cloaked)
   --max-js-only <0..1>   Fail when more than this share of rendered text is
                          JavaScript-only (implies --render)
-  --timeout <ms>         Per-request timeout (default 15000)
+  --timeout <ms>         Per-request timeout (default 15000). One request per
+                         crawler, so a site that stops answering can cost 8x this
   --delay <ms>           Delay between requests to the same host (default 400)
   --concurrency <n>      Pages audited in parallel (default 1; be polite)
   --no-robots            Skip robots.txt (faster, less useful)
@@ -114,11 +116,26 @@ async function mapPool<T, R>(items: T[], limit: number, fn: (item: T) => Promise
   return results;
 }
 
+/** Every URL from the command line goes through here, so a usage mistake is
+ *  a sentence rather than a stack trace. */
+function safeUrl(input: string, where: string): string {
+  try {
+    return toFetchableUrl(input, where);
+  } catch (err) {
+    return fail(err instanceof Error ? err.message : String(err));
+  }
+}
+
 async function readUrlList(path: string): Promise<string[]> {
   const text = await readFile(path, "utf8").catch((err: unknown) => {
     fail(`cannot read ${path}: ${err instanceof Error ? err.message : String(err)}`);
   });
-  const urls = parseUrlList(text);
+  let urls: string[];
+  try {
+    urls = parseUrlList(text, path);
+  } catch (err) {
+    return fail(err instanceof Error ? err.message : String(err));
+  }
   if (urls.length === 0) fail(`${path} contains no URLs`);
   return urls;
 }
@@ -230,7 +247,7 @@ async function main(argv: string[]): Promise<void> {
 
   const urls: string[] = [];
   if (sitemapArg) {
-    const sitemapSource = /^https?:\/\//i.test(sitemapArg) ? sitemapArg : `https://${sitemapArg}`;
+    const sitemapSource = safeUrl(sitemapArg, "--sitemap");
     const loaded = await loadSitemap(sitemapSource, {
       userAgent: BASELINE.userAgent,
       timeoutMs,
@@ -247,7 +264,7 @@ async function main(argv: string[]): Promise<void> {
   } else {
     if (positionals.length === 0) fail("a URL is required");
     for (const positional of positionals) {
-      urls.push(/^https?:\/\//i.test(positional) ? positional : `https://${positional}`);
+      urls.push(safeUrl(positional, "argument"));
     }
     if (urls.length > maxPages) {
       warnings.push(
@@ -294,11 +311,19 @@ async function main(argv: string[]): Promise<void> {
     try {
       existing = parseBaseline(JSON.parse(await readFile(baselinePath, "utf8")));
     } catch (err) {
+      const reason = err instanceof Error ? err.message : String(err);
+      const missing = (err as { code?: unknown }).code === "ENOENT";
       if (updateBaseline) {
         warnings.push(`replacing unusable baseline at ${baselinePath}`);
+      } else if (missing) {
+        warnings.push(`no usable baseline at ${baselinePath} (${reason}); writing a new one`);
       } else {
-        warnings.push(
-          `no usable baseline at ${baselinePath} (${err instanceof Error ? err.message : String(err)}); writing a new one`,
+        // An unparseable baseline is not an empty one. Overwriting it makes the
+        // next diff report "no changes", which reads as "the fix changed
+        // nothing" — the opposite of what happened. Refuse, and say how to
+        // start over on purpose.
+        fail(
+          `cannot read the baseline at ${baselinePath} (${reason}). Nothing was written: delete that file to start a new baseline, or pass --update-baseline to replace it.`,
         );
       }
     }
@@ -358,7 +383,9 @@ async function main(argv: string[]): Promise<void> {
 }
 
 main(process.argv.slice(2)).catch((err: unknown) => {
-  const message = err instanceof Error ? (err.stack ?? err.message) : String(err);
+  // One line, never a stack: every throw that reaches here is either a usage
+  // mistake or a message written for the user.
+  const message = err instanceof Error ? err.message : String(err);
   process.stderr.write(`botglass: ${message}\n`);
   process.exit(2);
 });

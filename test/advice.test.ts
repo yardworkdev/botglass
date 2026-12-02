@@ -167,3 +167,53 @@ test("more than four bots collapse to a count", () => {
   });
   assert.match(adviceForPage(page)[0] as string, /^5 crawlers do not run JavaScript/);
 });
+
+/**
+ * A fetch that never arrived measured nothing. Telling a site owner to move copy
+ * out of a script when their server stopped answering halfway is advice about a
+ * page nobody saw.
+ */
+test("a failed fetch does not produce thin-page advice", () => {
+  const page = makePage({
+    httpStatus: 200,
+    baselineStatus: null,
+    baselineWords: 0,
+    verdicts: [["GPTBot", "error"]],
+    botStatuses: { GPTBot: null },
+  });
+  const advice = adviceForPage(page);
+  assert.doesNotMatch(advice.join("\n"), /put the page's main copy/);
+  assert.match(advice.join("\n"), /request failed/i);
+});
+
+test("the failure reason travels into the fix line", () => {
+  const page = makePage({
+    httpStatus: 200,
+    baselineStatus: null,
+    baselineWords: 0,
+    verdicts: [["GPTBot", "error"]],
+    botStatuses: { GPTBot: null },
+  });
+  page.baseline.error = "the TLS certificate is not trusted (self-signed or missing its issuer)";
+  const advice = adviceForPage(page).join("\n");
+  assert.match(advice, /TLS certificate is not trusted/);
+});
+
+/**
+ * Headers arriving is not the page arriving. A server that sends 200 and then
+ * stalls mid-body has failed the fetch, and the fix line must say so rather
+ * than blaming the edge for a page the browser never got either.
+ */
+test("a bot whose body never finished is a failed request, not an HTTP answer", () => {
+  const page = makePage({
+    httpStatus: 200,
+    baselineStatus: null,
+    baselineWords: 0,
+    verdicts: [["GPTBot", "error"]],
+    botStatuses: { GPTBot: 200 },
+  });
+  page.bots[0]!.error = "no answer within 1s";
+  const advice = adviceForPage(page).join("\n");
+  assert.match(advice, /request failed for GPTBot/);
+  assert.doesNotMatch(advice, /got HTTP 200 while a browser loads/);
+});

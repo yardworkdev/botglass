@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { edgeMitigation, fetchAs, isRefusal } from "../src/fetch.js";
+import { describeFetchError, edgeMitigation, fetchAs, isRefusal, toFetchableUrl } from "../src/fetch.js";
 import { startFixture } from "./fixture.js";
 
 /**
@@ -71,4 +71,54 @@ test("fetchAs records the server and the mitigation of the answer it got", async
   } finally {
     await fixture.close();
   }
+});
+
+/**
+ * The reason a fetch failed lives in `cause`; the outer TypeError only says
+ * "fetch failed". These four messages are the difference between a report a
+ * site owner can act on and one that sends them to the wrong place.
+ */
+function fetchError(message: string, code: string, outer = "fetch failed"): Error {
+  const inner = Object.assign(new Error(message), { code });
+  return Object.assign(new TypeError(outer), { cause: inner });
+}
+
+test("a DNS failure is named as one", () => {
+  const err = fetchError("getaddrinfo ENOTFOUND nope.example", "ENOTFOUND");
+  assert.equal(describeFetchError(err, 15000), "the hostname does not resolve (DNS lookup failed)");
+});
+
+test("an untrusted certificate is named, not buried under 'fetch failed'", () => {
+  const err = fetchError("self-signed certificate", "DEPTH_ZERO_SELF_SIGNED_CERT");
+  assert.match(describeFetchError(err, 15000), /TLS certificate is not trusted/);
+});
+
+test("a timeout says how long it waited", () => {
+  const err = Object.assign(new Error("The operation was aborted due to timeout"), { name: "TimeoutError" });
+  assert.equal(describeFetchError(err, 15000), "no answer within 15s");
+});
+
+test("a body that ends early is not reported as a content problem", () => {
+  const err = fetchError("terminated", "UND_ERR_SOCKET");
+  assert.match(describeFetchError(err, 15000), /ended before it was complete/);
+});
+
+test("an unknown cause is passed through, never invented", () => {
+  const err = Object.assign(new TypeError("fetch failed"), { cause: new Error("something odd happened") });
+  assert.equal(describeFetchError(err, 15000), "something odd happened");
+});
+
+test("a bare host is completed to https", () => {
+  assert.equal(toFetchableUrl("example.com"), "https://example.com/");
+  assert.equal(toFetchableUrl("  https://example.com/a  "), "https://example.com/a");
+});
+
+test("another scheme is refused by name instead of being rewritten", () => {
+  assert.throws(() => toFetchableUrl("file:///etc/passwd"), /not an http\(s\) URL/);
+  assert.throws(() => toFetchableUrl("ftp://example.com/x"), /not an http\(s\) URL/);
+});
+
+test("an empty or hostless input is a usage error, not a TypeError", () => {
+  assert.throws(() => toFetchableUrl(""), /URL is empty/);
+  assert.throws(() => toFetchableUrl("http://"), /not a URL botglass can fetch/);
 });

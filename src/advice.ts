@@ -73,7 +73,15 @@ function pageAdvice(page: PageReport, alreadyMentionsJs: boolean, alreadyMention
     out.push(`The page itself returned HTTP ${page.httpStatus} to a normal browser.`);
   }
   const baselineWords = page.baseline.wordCount;
-  if (page.httpStatus !== null && page.httpStatus < 400 && baselineWords < THIN_PAGE_WORDS) {
+  // A fetch that failed measured nothing, and word count is not a content
+  // finding: advice about moving copy out of a script is wrong when the page
+  // never arrived.
+  if (
+    page.baseline.error === null &&
+    page.httpStatus !== null &&
+    page.httpStatus < 400 &&
+    baselineWords < THIN_PAGE_WORDS
+  ) {
     out.push(
       `Only ${baselineWords} words of text in the HTML: put the page's main copy in the server response, not behind a script.`,
     );
@@ -95,12 +103,15 @@ export function adviceForPage(page: PageReport): string[] {
   let edgeCovered = false;
   if (errors) {
     const statusOf = new Map(page.bots.map((bot) => [bot.bot, bot.status]));
-    const unreachable = errors.filter((name) => statusOf.get(name) === null);
+    // A status can arrive on headers and the body still never finish, so the
+    // fetch's own error — not the status — decides "the request failed".
+    const errorOf = new Map(page.bots.map((bot) => [bot.bot, bot.error]));
+    const unreachable = errors.filter((name) => errorOf.get(name) !== null && errorOf.get(name) !== undefined);
     const refused = errors.filter(
       (name) => isRefusal(statusOf.get(name) ?? null) && isRefusal(page.baseline.status),
     );
     const answered = errors.filter(
-      (name) => statusOf.get(name) !== null && !refused.includes(name),
+      (name) => !unreachable.includes(name) && !refused.includes(name),
     );
 
     if (refused.length > 0) {
@@ -121,8 +132,9 @@ export function adviceForPage(page: PageReport): string[] {
       );
     }
     if (unreachable.length > 0) {
+      const why = page.baseline.error ? ` — ${page.baseline.error}` : "";
       out.push(
-        `The request failed for ${listBots(unreachable)}; fix reachability, TLS or the redirect chain before judging crawler access.`,
+        `The request failed for ${listBots(unreachable)}${why}; fix reachability, TLS or the redirect chain before judging crawler access.`,
       );
     }
   }

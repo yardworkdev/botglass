@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { auditUrl, collectFindings, decideVerdict } from "../src/audit.js";
 import { BASELINE, BOTS, selectBots } from "../src/bots.js";
 import type { BotResult, JsOnlyReport, RenderResult } from "../src/types.js";
+import { makeBot } from "./build.js";
 import { startFixture, type Fixture } from "./fixture.js";
 
 let fixture: Fixture;
@@ -324,4 +325,48 @@ test("the Googlebot row says that Googlebot also renders JavaScript", () => {
     findings.some((f) => /Googlebot is the exception/.test(f.message)),
     "without this caveat the Googlebot row reads as if Google cannot see the page either",
   );
+});
+
+/**
+ * RFC 9309: a robots.txt a crawler cannot read is "do not crawl", not "no
+ * rules". Saying "bot allowed" over a 500 is the one false reassurance a
+ * checker must never give.
+ */
+test("an unreadable robots.txt is reported as disallow, with the rule cited", () => {
+  const findings = collectFindings(
+    makeBot("baseline", 200, 120),
+    [{ bot: "GPTBot", verdict: "ok", reason: "ok", confidence: "measured" }],
+    null,
+    null,
+    false,
+    { available: false, url: "https://example.com/robots.txt", status: 500, groups: [], error: "HTTP 500 (treated as allow all)" },
+  );
+  const warn = findings.find((f) => f.level === "warn");
+  assert.ok(warn, "expected a warning finding");
+  assert.match(warn.message, /RFC 9309/);
+  assert.match(warn.message, /disallowed/);
+});
+
+test("a robots.txt served as an HTML page is named as such", () => {
+  const findings = collectFindings(
+    makeBot("baseline", 200, 120),
+    [{ bot: "GPTBot", verdict: "ok", reason: "ok", confidence: "measured" }],
+    null,
+    null,
+    false,
+    { available: true, url: "https://example.com/robots.txt", status: 200, groups: [], error: "it is an HTML page, not a robots file" },
+  );
+  assert.ok(findings.some((f) => /HTML page, not a robots file/.test(f.message)));
+});
+
+test("a 404 robots.txt stays quiet, because that is a normal site", () => {
+  const findings = collectFindings(
+    makeBot("baseline", 200, 120),
+    [{ bot: "GPTBot", verdict: "ok", reason: "ok", confidence: "measured" }],
+    null,
+    null,
+    false,
+    { available: false, url: "https://example.com/robots.txt", status: 404, groups: [], error: null },
+  );
+  assert.equal(findings.filter((f) => /robots\.txt/.test(f.message)).length, 0);
 });

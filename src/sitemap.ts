@@ -7,6 +7,8 @@
  * itself declares, and it keeps the number of requests predictable.
  */
 
+import { toFetchableUrl } from "./fetch.js";
+
 export interface SitemapFetch {
   urls: string[];
   sitemaps: string[];
@@ -96,10 +98,10 @@ export async function loadSitemap(
 }
 
 /** Read a newline-separated URL list, ignoring blanks and #comments. */
-export function parseUrlList(text: string): string[] {
+export function parseUrlList(text: string, where = "URL list"): string[] {
   return text
     .split(/\r?\n/)
-    .map((line) => line.trim())
-    .filter((line) => line.length > 0 && !line.startsWith("#"))
-    .map((line) => (/^https?:\/\//i.test(line) ? line : `https://${line}`));
+    .map((line, index) => ({ line: line.trim(), index }))
+    .filter(({ line }) => line.length > 0 && !line.startsWith("#"))
+    .map(({ line, index }) => toFetchableUrl(line, `${where} line ${index + 1}`));
 }
