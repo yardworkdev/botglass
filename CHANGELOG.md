@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.4.5 — unreleased
+## 0.4.5 — 2026-12-03
 
 Found by running the 0.4.4 tarball from an empty prefix against 50 hostile but
 plausible inputs (a stalled server, a bad certificate, a 500 on robots.txt, a
