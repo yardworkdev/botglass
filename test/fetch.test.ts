@@ -1,0 +1,124 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { describeFetchError, edgeMitigation, fetchAs, isRefusal, toFetchableUrl } from "../src/fetch.js";
+import { startFixture } from "./fixture.js";
+
+/**
+ * The detector must only name a product whose own signature is in the response.
+ * A wrong "Cloudflare" in a report is worse than no name at all, because people
+ * go and change settings they do not own.
+ */
+test("a Cloudflare challenge is named from its header", () => {
+  assert.equal(
+    edgeMitigation({ server: "cloudflare", "cf-mitigated": "challenge" }, "<html>whatever</html>"),
+    "Cloudflare challenge",
+  );
+});
+
+test("a Cloudflare challenge is named from its body when the header is stripped", () => {
+  assert.equal(
+    edgeMitigation(
+      { server: "cloudflare" },
+      `<title>Just a moment...</title><script>window.__cf_chl_opt={}</script>`,
+    ),
+    "Cloudflare challenge",
+  );
+});
+
+test("an ordinary 403 from an unknown server names no product", () => {
+  assert.equal(edgeMitigation({ server: "nginx" }, "<h1>Forbidden</h1>"), null);
+});
+
+test("an Akamai answer is not labelled Cloudflare", () => {
+  assert.equal(
+    edgeMitigation({ server: "Akamai Ghostname/5.0.0" }, "<p>Access Denied</p>"),
+    null,
+  );
+});
+
+test("a DataDome interstitial is named", () => {
+  assert.equal(edgeMitigation({ "x-datadome-cld": "submit" }, "<p>blocked</p>"), "DataDome challenge");
+});
+
+test("403 and 429 are refusals, 500 and 404 are not", () => {
+  assert.equal(isRefusal(403), true);
+  assert.equal(isRefusal(429), true);
+  assert.equal(isRefusal(404), false);
+  assert.equal(isRefusal(503), false);
+  assert.equal(isRefusal(null), false);
+});
+
+test("fetchAs records the server and the mitigation of the answer it got", async () => {
+  const fixture = await startFixture();
+  try {
+    const challenged = await fetchAs(`${fixture.base}/challenge`, "GPTBot/1.2", { timeoutMs: 5000 });
+    assert.equal(challenged.status, 403);
+    assert.equal(challenged.server, "cloudflare");
+    assert.equal(challenged.mitigation, "Cloudflare challenge");
+
+    const plain = await fetchAs(`${fixture.base}/refused`, "GPTBot/1.2", { timeoutMs: 5000 });
+    assert.equal(plain.status, 403);
+    assert.equal(plain.mitigation, null, "no signature, no product name");
+
+    const good = await fetchAs(`${fixture.base}/ssr`, "GPTBot/1.2", { timeoutMs: 5000 });
+    assert.equal(good.status, 200);
+    assert.equal(good.mitigation, null);
+
+    const dead = await fetchAs("http://127.0.0.1:1/nothing", "GPTBot/1.2", { timeoutMs: 5000 });
+    assert.equal(dead.status, null);
+    assert.equal(dead.mitigation, null);
+    assert.equal(dead.error !== null, true);
+  } finally {
+    await fixture.close();
+  }
+});
+
+/**
+ * The reason a fetch failed lives in `cause`; the outer TypeError only says
+ * "fetch failed". These four messages are the difference between a report a
+ * site owner can act on and one that sends them to the wrong place.
+ */
+function fetchError(message: string, code: string, outer = "fetch failed"): Error {
+  const inner = Object.assign(new Error(message), { code });
+  return Object.assign(new TypeError(outer), { cause: inner });
+}
+
+test("a DNS failure is named as one", () => {
+  const err = fetchError("getaddrinfo ENOTFOUND nope.example", "ENOTFOUND");
+  assert.equal(describeFetchError(err, 15000), "the hostname does not resolve (DNS lookup failed)");
+});
+
+test("an untrusted certificate is named, not buried under 'fetch failed'", () => {
+  const err = fetchError("self-signed certificate", "DEPTH_ZERO_SELF_SIGNED_CERT");
+  assert.match(describeFetchError(err, 15000), /TLS certificate is not trusted/);
+});
+
+test("a timeout says how long it waited", () => {
+  const err = Object.assign(new Error("The operation was aborted due to timeout"), { name: "TimeoutError" });
+  assert.equal(describeFetchError(err, 15000), "no answer within 15s");
+});
+
+test("a body that ends early is not reported as a content problem", () => {
+  const err = fetchError("terminated", "UND_ERR_SOCKET");
+  assert.match(describeFetchError(err, 15000), /ended before it was complete/);
+});
+
+test("an unknown cause is passed through, never invented", () => {
+  const err = Object.assign(new TypeError("fetch failed"), { cause: new Error("something odd happened") });
+  assert.equal(describeFetchError(err, 15000), "something odd happened");
+});
+
+test("a bare host is completed to https", () => {
+  assert.equal(toFetchableUrl("example.com"), "https://example.com/");
+  assert.equal(toFetchableUrl("  https://example.com/a  "), "https://example.com/a");
+});
+
+test("another scheme is refused by name instead of being rewritten", () => {
+  assert.throws(() => toFetchableUrl("file:///etc/passwd"), /not an http\(s\) URL/);
+  assert.throws(() => toFetchableUrl("ftp://example.com/x"), /not an http\(s\) URL/);
+});
+
+test("an empty or hostless input is a usage error, not a TypeError", () => {
+  assert.throws(() => toFetchableUrl(""), /URL is empty/);
+  assert.throws(() => toFetchableUrl("http://"), /not a URL botglass can fetch/);
+});

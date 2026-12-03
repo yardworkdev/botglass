@@ -8,6 +8,36 @@
 
 const REDIRECT_CODES = new Set([301, 302, 303, 307, 308]);
 
+/**
+ * Statuses that mean "this client is not welcome here" rather than "this page is
+ * broken". A refusal decides a verdict; a 500 does not.
+ */
+export const REFUSAL_STATUSES = new Set([401, 403, 406, 429, 451]);
+
+export function isRefusal(status: number | null): boolean {
+  return status !== null && REFUSAL_STATUSES.has(status);
+}
+
+/**
+ * Name the bot-management product that answered, from evidence only that product
+ * leaves behind. `null` means no signature was recognised — never "there is no
+ * edge in front of the origin", which we cannot tell from here.
+ */
+export function edgeMitigation(headers: Record<string, string>, body: string): string | null {
+  const cloudflareMarker = /__cf_chl|cf-chl-|cf-browser-verification|Just a moment/.test(body);
+  if (headers["cf-mitigated"] !== undefined || (isCloudflare(headers) && cloudflareMarker)) {
+    return "Cloudflare challenge";
+  }
+  if (headers["x-datadome-cld"] !== undefined || /\.datadome\.net|datadome[_-]captcha/.test(body)) {
+    return "DataDome challenge";
+  }
+  return null;
+}
+
+function isCloudflare(headers: Record<string, string>): boolean {
+  return /cloudflare/i.test(headers["server"] ?? "");
+}
+
 export interface FetchOptions {
   timeoutMs: number;
   maxRedirects?: number;
@@ -23,6 +53,30 @@ export interface FetchOutcome {
   truncated: boolean;
   durationMs: number;
   error: string | null;
+  /** The `Server` header of the response that answered, e.g. "cloudflare". */
+  server: string | null;
+  /** Bot-management product recognised in the response, or null when unseen. */
+  mitigation: string | null;
+}
+
+/** The handful of response headers that change how a result should be read. */
+const HEADER_NAMES = ["server", "cf-mitigated", "x-datadome-cld"];
+
+function pickHeaders(response: Response): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const name of HEADER_NAMES) {
+    const value = response.headers.get(name);
+    if (value !== null) out[name] = value;
+  }
+  return out;
+}
+
+function describeEdge(
+  response: Response,
+  body: string,
+): { server: string | null; mitigation: string | null } {
+  const headers = pickHeaders(response);
+  return { server: headers["server"] ?? null, mitigation: edgeMitigation(headers, body) };
 }
 
 function headersFor(userAgent: string): Record<string, string> {
@@ -81,6 +135,7 @@ export async function fetchAs(
         truncated,
         durationMs: Date.now() - started,
         error: null,
+        ...describeEdge(response, body),
       };
     }
 
@@ -93,9 +148,10 @@ export async function fetchAs(
       truncated: false,
       durationMs: Date.now() - started,
       error: `too many redirects (>${maxRedirects})`,
+      server: null,
+      mitigation: null,
     };
   } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
     return {
       status,
       finalUrl,
@@ -104,9 +160,79 @@ export async function fetchAs(
       bodyBytes: 0,
       truncated: false,
       durationMs: Date.now() - started,
-      error: message,
+      error: describeFetchError(err, options.timeoutMs),
+      server: null,
+      mitigation: null,
     };
   }
+}
+
+/**
+ * Turn a thrown fetch error into the sentence a site owner can act on.
+ *
+ * `fetch` throws one TypeError whose message is always "fetch failed"; the
+ * reason lives in `cause`. Printing the outer message makes the one tool that
+ * is supposed to diagnose a site unable to diagnose itself, so walk the chain
+ * and name the cause. Never invent a cause: if nothing matches, say what the
+ * deepest message says.
+ */
+export function describeFetchError(err: unknown, timeoutMs: number): string {
+  const parts: string[] = [];
+  let current: unknown = err;
+  for (let depth = 0; depth < 5 && current !== undefined && current !== null; depth += 1) {
+    if (current instanceof Error) {
+      const code = (current as { code?: unknown }).code;
+      parts.push(typeof code === "string" || typeof code === "number" ? `${current.message} ${code}` : current.message);
+      const cause = (current as { cause?: unknown }).cause;
+      if (cause === undefined || cause === current) break;
+      current = cause;
+    } else {
+      parts.push(String(current));
+      break;
+    }
+  }
+  const all = parts.join(" | ");
+  const seconds = Math.round(timeoutMs / 100) / 10;
+
+  if (/ENOTFOUND|EAI_AGAIN|getaddrinfo/i.test(all)) return "the hostname does not resolve (DNS lookup failed)";
+  if (/ECONNREFUSED/i.test(all)) return "the connection was refused (nothing is listening on that host and port)";
+  if (/ENETUNREACH|EHOSTUNREACH|EADDRNOTAVAIL/i.test(all)) return "the host is unreachable from here";
+  if (/ECONNRESET|EPIPE|socket hang up/i.test(all)) return "the server closed the connection before answering";
+  if (/CERT_HAS_EXPIRED/i.test(all)) return "the TLS certificate has expired";
+  if (/ERR_TLS_CERT_ALTNAME_INVALID/i.test(all)) return "the TLS certificate is for a different hostname";
+  if (/DEPTH_ZERO_SELF_SIGNED|SELF_SIGNED_CERT|UNABLE_TO_VERIFY_LEAF_SIGNATURE|UNABLE_TO_GET_ISSUER|CERT_/i.test(all)) {
+    return "the TLS certificate is not trusted (self-signed or missing its issuer)";
+  }
+  if (/abort|timeout|timed out/i.test(all)) return `no answer within ${seconds}s`;
+  if (/Z_BUF_ERROR|incorrect header check|incorrect data check|invalid distance|terminated|UND_ERR_SOCKET/i.test(all)) {
+    return "the response ended before it was complete, or claimed an encoding it did not send";
+  }
+  const deepest = parts.length > 0 ? parts[parts.length - 1] as string : "unknown error";
+  return deepest;
+}
+
+/**
+ * One rule for every URL that reaches the auditor: http(s) only, and it has to
+ * parse. People type "example.com", so a bare host gets https:// — but a URL
+ * that carries another scheme is refused by name instead of being rewritten
+ * into something the user never asked to fetch (file:///etc/passwd became
+ * "https://file///etc/passwd", and an empty line became a TypeError).
+ */
+export function toFetchableUrl(input: string, where = "URL"): string {
+  const trimmed = input.trim();
+  if (trimmed.length === 0) throw new Error(`${where} is empty`);
+  const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(trimmed)?.[1]?.toLowerCase();
+  if (scheme !== undefined && scheme !== "http" && scheme !== "https") {
+    throw new Error(`${where}: ${trimmed} is not an http(s) URL — botglass only fetches pages over http and https`);
+  }
+  let parsed: URL;
+  try {
+    parsed = new URL(scheme === undefined ? `https://${trimmed}` : trimmed);
+  } catch {
+    throw new Error(`${where}: ${trimmed} is not a URL botglass can fetch`);
+  }
+  if (parsed.hostname.length === 0) throw new Error(`${where}: ${trimmed} is not a URL botglass can fetch (no host)`);
+  return parsed.toString();
 }
 
 export function sleep(ms: number): Promise<void> {

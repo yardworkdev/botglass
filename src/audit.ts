@@ -8,7 +8,7 @@
 
 import { BASELINE, type BotIdentity } from "./bots.js";
 import { extractPage, looksLikeSpaShell } from "./html.js";
-import { fetchAs, originOf, sleep } from "./fetch.js";
+import { fetchAs, isRefusal, originOf, sleep } from "./fetch.js";
 import { isAllowed, parseRobots, pathWithQueryOf, type RobotsGroup } from "./robots.js";
 import { resolveUsage } from "./aipref.js";
 import { jsOnlyReport, similarity } from "./diff.js";
@@ -23,8 +23,6 @@ import type {
   RobotsVerdict,
   Verdict,
 } from "./types.js";
-
-const UA_BLOCK_STATUSES = new Set([401, 403, 406, 429, 451]);
 
 export interface RobotsCache {
   available: boolean;
@@ -61,12 +59,19 @@ export async function loadRobots(
       error: `HTTP ${outcome.status} (treated as allow all)`,
     };
   }
+  const groups = parseRobots(outcome.body);
+  // A robots.txt that is really an HTML page is a common misconfiguration: the
+  // server falls back to index.html for every path. It yields no rules, which
+  // reads as "allowed" everywhere, so say what happened instead of staying quiet.
+  const htmlInstead = groups.length === 0 && /^\s*</.test(outcome.body.slice(0, 200));
   return {
     available: true,
     url: robotsUrl,
     status: outcome.status,
-    groups: parseRobots(outcome.body),
-    error: null,
+    groups,
+    error: htmlInstead
+      ? "it is an HTML page, not a robots file (usually a fallback that serves index.html for every path)"
+      : null,
   };
 }
 
@@ -126,6 +131,18 @@ export function decideVerdict(input: VerdictInput): BotVerdict {
 
   if (bot.status >= 400) {
     if (baseline.status !== null && baseline.status >= 400) {
+      // A refusal to a plain browser too is bot management at the edge, not an
+      // outage. Telling people to check TLS or their redirect chain here was a
+      // wrong diagnosis on sites such as medium.com and bloomberg.com.
+      if (isRefusal(bot.status) && isRefusal(baseline.status)) {
+        const edge = bot.mitigation ?? baseline.mitigation;
+        return {
+          bot: name,
+          verdict: "error",
+          reason: `HTTP ${bot.status} to the crawler and HTTP ${baseline.status} to a plain browser: the edge in front of the origin refused both${edge ? ` (${edge})` : ""}`,
+          confidence: "measured",
+        };
+      }
       return {
         bot: name,
         verdict: "error",
@@ -133,7 +150,7 @@ export function decideVerdict(input: VerdictInput): BotVerdict {
         confidence: "measured",
       };
     }
-    if (UA_BLOCK_STATUSES.has(bot.status)) {
+    if (isRefusal(bot.status)) {
       return {
         bot: name,
         verdict: "ua-blocked",
@@ -214,6 +231,7 @@ export function collectFindings(
   jsOnly: JsOnlyReport | null,
   renderError: string | null,
   spaShell = false,
+  robots: RobotsCache | null = null,
 ): Finding[] {
   const findings: Finding[] = [];
   const byVerdict = new Map<Verdict, string[]>();
@@ -229,10 +247,31 @@ export function collectFindings(
       message: `A browser cannot load this URL either (${baseline.error}). Fix that first.`,
     });
   } else if (baseline.status !== null && baseline.status >= 400) {
+    const what = isRefusal(baseline.status)
+      ? "The edge in front of your origin refused a normal browser too"
+      : "The URL returns a browser error too";
     findings.push({
       level: "error",
-      message: `The URL returns HTTP ${baseline.status} for a normal browser. Nothing below is meaningful until that is fixed.`,
+      message: `${what} (HTTP ${baseline.status}). Nothing below is a content verdict until that is answered.`,
     });
+  }
+
+  if (robots && robots.error && !robots.available) {
+    // RFC 9309: a robots.txt a crawler cannot read is not "no rules", it is
+    // "do not crawl". Saying "bot allowed" over a broken robots.txt is the one
+    // false reassurance a checker must not give.
+    const detail = robots.error.replace(/ \(treated as allow all\)$/, "");
+    const status = /\bHTTP (\d{3})\b/.exec(detail)?.[1];
+    const consequence =
+      status === "429" || (status !== undefined && Number(status) >= 500)
+        ? "A crawler that cannot read robots.txt must treat the whole site as disallowed until it can (RFC 9309), Google included; fix this before the rows below mean anything."
+        : "Without a readable robots.txt there are no rules, so every crawler is allowed by default; check that /robots.txt is served by the site and not by a proxy error page.";
+    findings.push({
+      level: "warn",
+      message: `robots.txt at ${robots.url} could not be read (${detail}). ${consequence}`,
+    });
+  } else if (robots && robots.error) {
+    findings.push({ level: "info", message: `robots.txt at ${robots.url} was served, but ${robots.error}.` });
   }
 
   const jsDependent = byVerdict.get("js-dependent");
@@ -334,6 +373,8 @@ function toBotResult(
     similarityToBaseline:
       baselineText !== null && hasText ? similarity(page.text, baselineText) : null,
     error: outcome.error,
+    server: outcome.server,
+    mitigation: outcome.mitigation,
   };
 }
 
@@ -363,7 +404,6 @@ export async function auditUrl(
   const baseline = toBotResult(BASELINE, baselineOutcome, robotsForAll, null);
   const baselineText = baseline.text.length > 0 ? baseline.text : null;
   const shellCheck = looksLikeSpaShell(baselineOutcome.body, baseline.wordCount);
-  const spaShell = shellCheck.shell && !options.renderer;
 
   const results: BotResult[] = [];
   for (const bot of bots) {
@@ -395,8 +435,13 @@ export async function auditUrl(
     }
   }
 
+  // A shell stays a heuristic only when no render actually succeeded. If a
+  // renderer was configured but failed, claiming "server-rendered content" would
+  // be a measured-sounding answer to a question nobody measured.
+  const spaShell = shellCheck.shell && jsOnly === null;
+
   const verdicts = results.map((bot) => decideVerdict({ bot, baseline, jsOnly, spaShell }));
-  const findings = collectFindings(baseline, verdicts, jsOnly, renderError, spaShell);
+  const findings = collectFindings(baseline, verdicts, jsOnly, renderError, spaShell, robots);
   const usage = resolveUsage(robots.groups, pathWithQueryOf(url), BASELINE.robotsToken);
 
   const page = {

@@ -89,3 +89,31 @@ test("changes survive the projection", () => {
 test("the full report still carries a schema version", () => {
   assert.equal(run([makePage()]).schemaVersion, 1);
 });
+
+test("a skipped or failed render is visible in the compact JSON, not just the terminal", () => {
+  const none = compactRun(run([makePage({ url: "https://example.com/plain" })])).pages[0];
+  assert.equal(none?.render, null, "no --render means no render object");
+  assert.equal(none?.renderedWords, null);
+
+  const ok = compactRun(
+    run([
+      makePage({
+        url: "https://example.com/rendered",
+        render: { ok: true, error: null, text: "one two three", wordCount: 3, title: "Example" },
+      }),
+    ]),
+  ).pages[0];
+  assert.deepEqual(ok?.render, { ok: true, error: null });
+  assert.equal(ok?.renderedWords, 3);
+
+  const failed = compactRun(
+    run([
+      makePage({
+        url: "https://example.com/failed",
+        render: { ok: false, error: "Executable doesn't exist at /opt/playwright", text: "", wordCount: 0, title: "" },
+      }),
+    ]),
+  ).pages[0];
+  assert.equal(failed?.renderedWords, null);
+  assert.deepEqual(failed?.render, { ok: false, error: "Executable doesn't exist at /opt/playwright" });
+});

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { auditUrl, collectFindings, decideVerdict } from "../src/audit.js";
 import { BASELINE, BOTS, selectBots } from "../src/bots.js";
 import type { BotResult, JsOnlyReport, RenderResult } from "../src/types.js";
+import { makeBot } from "./build.js";
 import { startFixture, type Fixture } from "./fixture.js";
 
 let fixture: Fixture;
@@ -63,6 +64,49 @@ test("a page that fails for browsers too is an error, not a bot problem", async 
   assert.match(report.verdicts[0]?.reason ?? "", /the URL itself fails/);
 });
 
+/**
+ * Regression: a site behind edge bot management answers 403 to the crawler *and*
+ * to the plain browser, which used to be reported as "the URL itself fails" with
+ * advice to fix reachability, TLS or the redirect chain. Nothing about the URL is
+ * broken there, and the advice sent people off to check their certificates.
+ * Seen live on medium.com, wsj.com and bloomberg.com on 2026-11-27.
+ */
+test("an edge that refuses crawler and browser alike is named as a refusal", async () => {
+  const report = await auditUrl(`${fixture.base}/challenge`, one("GPTBot"), options);
+  const verdict = report.verdicts[0];
+  assert.equal(verdict?.verdict, "error", "the page was never delivered, so there is no content verdict");
+  assert.equal(verdict?.confidence, "measured");
+  assert.match(verdict?.reason ?? "", /HTTP 403/);
+  assert.match(verdict?.reason ?? "", /plain browser/);
+  assert.doesNotMatch(verdict?.reason ?? "", /the URL itself fails/);
+
+  const text = report.advice.join(" ");
+  assert.match(text, /bot management/i);
+  assert.doesNotMatch(text, /TLS/, "a 403 challenge is not a transport failure");
+  assert.doesNotMatch(text, /reachability/);
+});
+
+test("a refusal with no edge signature is still a refusal, not an outage", async () => {
+  const report = await auditUrl(`${fixture.base}/refused`, one("GPTBot"), options);
+  assert.match(report.verdicts[0]?.reason ?? "", /HTTP 403/);
+  assert.doesNotMatch(report.verdicts[0]?.reason ?? "", /the URL itself fails/);
+  assert.match(report.advice.join(" "), /refus/i);
+  assert.doesNotMatch(report.advice.join(" "), /TLS/);
+});
+
+test("a rate limit answered to everyone is reported as a rate limit", async () => {
+  const report = await auditUrl(`${fixture.base}/busy`, one("GPTBot"), options);
+  assert.match(report.verdicts[0]?.reason ?? "", /HTTP 429/);
+  assert.match(report.advice.join(" "), /429|rate/i);
+  assert.doesNotMatch(report.advice.join(" "), /TLS/);
+});
+
+test("a genuine transport failure still gets the transport advice", async () => {
+  const report = await auditUrl(`http://127.0.0.1:1/unreachable`, one("GPTBot"), options);
+  assert.equal(report.verdicts[0]?.verdict, "error");
+  assert.match(report.advice.join(" "), /TLS|reachab/i);
+});
+
 test("bot-specific content is flagged as cloaked", async () => {
   const report = await auditUrl(`${fixture.base}/cloaked`, one("GPTBot"), options);
   const verdict = report.verdicts[0];
@@ -120,6 +164,23 @@ test("a failing renderer is reported as a warning, not a crash", async () => {
   assert.ok(report.findings.some((f) => f.message.includes("browser closed unexpectedly")));
 });
 
+test("a failed render falls back to the shell heuristic instead of claiming ok", async () => {
+  const report = await auditUrl(`${fixture.base}/client-only`, one("GPTBot"), {
+    ...options,
+    renderer: async () => ({
+      ok: false,
+      error: "browserType.launch: Executable doesn't exist",
+      text: "",
+      wordCount: 0,
+      title: "",
+    }),
+  });
+  assert.equal(report.jsOnly, null);
+  assert.equal(report.verdicts[0]?.verdict, "js-dependent");
+  assert.equal(report.verdicts[0]?.confidence, "heuristic");
+  assert.match(report.verdicts[0]?.reason ?? "", /application shell/);
+});
+
 test("redirects are followed and recorded", async () => {
   const report = await auditUrl(`${fixture.base}/redirect`, one("GPTBot"), options);
   assert.equal(report.httpStatus, 200);
@@ -153,6 +214,8 @@ function fakeBot(overrides: Partial<BotResult> = {}): BotResult {
     robots: { available: true, allowed: true, rule: null, robotsUrl: "https://example.com/robots.txt", status: 200 },
     similarityToBaseline: 0.99,
     error: null,
+    server: null,
+    mitigation: null,
     ...overrides,
   };
 }
@@ -262,4 +325,48 @@ test("the Googlebot row says that Googlebot also renders JavaScript", () => {
     findings.some((f) => /Googlebot is the exception/.test(f.message)),
     "without this caveat the Googlebot row reads as if Google cannot see the page either",
   );
+});
+
+/**
+ * RFC 9309: a robots.txt a crawler cannot read is "do not crawl", not "no
+ * rules". Saying "bot allowed" over a 500 is the one false reassurance a
+ * checker must never give.
+ */
+test("an unreadable robots.txt is reported as disallow, with the rule cited", () => {
+  const findings = collectFindings(
+    makeBot("baseline", 200, 120),
+    [{ bot: "GPTBot", verdict: "ok", reason: "ok", confidence: "measured" }],
+    null,
+    null,
+    false,
+    { available: false, url: "https://example.com/robots.txt", status: 500, groups: [], error: "HTTP 500 (treated as allow all)" },
+  );
+  const warn = findings.find((f) => f.level === "warn");
+  assert.ok(warn, "expected a warning finding");
+  assert.match(warn.message, /RFC 9309/);
+  assert.match(warn.message, /disallowed/);
+});
+
+test("a robots.txt served as an HTML page is named as such", () => {
+  const findings = collectFindings(
+    makeBot("baseline", 200, 120),
+    [{ bot: "GPTBot", verdict: "ok", reason: "ok", confidence: "measured" }],
+    null,
+    null,
+    false,
+    { available: true, url: "https://example.com/robots.txt", status: 200, groups: [], error: "it is an HTML page, not a robots file" },
+  );
+  assert.ok(findings.some((f) => /HTML page, not a robots file/.test(f.message)));
+});
+
+test("a 404 robots.txt stays quiet, because that is a normal site", () => {
+  const findings = collectFindings(
+    makeBot("baseline", 200, 120),
+    [{ bot: "GPTBot", verdict: "ok", reason: "ok", confidence: "measured" }],
+    null,
+    null,
+    false,
+    { available: false, url: "https://example.com/robots.txt", status: 404, groups: [], error: null },
+  );
+  assert.equal(findings.filter((f) => /robots\.txt/.test(f.message)).length, 0);
 });

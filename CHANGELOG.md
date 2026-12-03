@@ -1,10 +1,103 @@
 # Changelog
 
+## 0.4.5 — unreleased
+
+Found by running the 0.4.4 tarball from an empty prefix against 50 hostile but
+plausible inputs (a stalled server, a bad certificate, a 500 on robots.txt, a
+paste of `file:///etc/passwd`, a corrupt baseline file). Every line below is a
+case where the report said something untrue or unactionable.
+
+- **The report now names why a fetch failed.** `fetch` throws one error whose
+  message is always "fetch failed"; the reason is in its `cause`. DNS failure,
+  connection refused, an expired or self-signed certificate, a timeout and a
+  body that ended early each get their own sentence. Before this, a self-signed
+  staging site and a typo in a hostname produced the same text: `fetch failed:
+  fetch failed`.
+- **A page that never arrived no longer gets content advice.** With the body
+  cut off mid-response the report said "Only 0 words of text in the HTML: put
+  the page's main copy in the server response, not behind a script" — advice
+  about a page nobody had read. Word-count advice now requires a completed
+  fetch.
+- **An unreadable robots.txt is reported as what crawlers treat it as.** A
+  5xx or 429 on `/robots.txt` used to print "bot allowed" for all eight bots
+  with no note; RFC 9309 says a crawler that cannot read the file must treat
+  the site as disallowed until it can. A robots.txt served as HTML (an SPA
+  fallback) is named too. A 404 stays quiet, because that is a normal site.
+- **Bad input is one sentence, not a stack trace.** An empty argument, a line
+  of junk in a `--urls` file (named with its line number) and a non-http scheme
+  are usage errors with a plain message. `file:///etc/passwd` used to be
+  rewritten into `https://file///etc/passwd` and audited.
+- **A corrupt baseline is refused instead of overwritten.** Silently replacing
+  it made the next diff report "no changes", which reads as "the fix changed
+  nothing". The file is now left untouched; `--update-baseline` is the explicit
+  way to replace one.
+- `--timeout` says what it always meant: per request, one request per crawler,
+  so a site that stops answering costs up to 8x the value.
+
+## 0.4.4 — never published; every change below ships in 0.4.5
+
+- **A refusal at the edge is no longer reported as a broken site.** When a crawler and a
+  plain browser both receive HTTP 401/403/429/451, the verdict reason now says the edge
+  refused both, and the fix line points at bot management, rate limits or authentication
+  at the edge. Before this, `botglass https://medium.com` told people to "fix reachability,
+  TLS or the redirect chain" for a site whose only problem is a Cloudflare challenge;
+  wsj.com (401 to everyone) and bloomberg.com were misdiagnosed the same way.
+- The report records the `Server` header and a `mitigation` field naming the bot-management
+  product, and only from that product's own signature (`cf-mitigated`, `__cf_chl`,
+  DataDome headers or interstitial). A refusal from an unknown server names no product.
+- A 4xx/5xx the crawler got while a browser loaded the page is now described as an error
+  specific to those crawlers, and a genuinely unreachable URL keeps the old advice.
+- Fix lines for several crawlers collapse to a count so the instruction survives the
+  150-character budget the terminal prints them in; the per-bot list stays in the JSON.
+- `server` and `mitigation` are additive fields in `BotResult`: the JSON schema version is
+  unchanged, and old baselines and reports still read.
+
+- `--render` works from the installs the README documents. Playwright is now looked for in
+  the directory botglass runs in (then `INIT_CWD`) before the module's own dependency tree,
+  so the `npx -y github:…` form and a global install find the Playwright installed in your
+  project instead of reporting it missing. Measured proof: the same command that answered
+  "Playwright is not installed" now prints the rendered word count.
+- A Playwright install without its browser now says `npx playwright install chromium` instead
+  of a raw `browserType.launch` error.
+- A render that fails no longer turns an application shell into a measured `ok`: the shell
+  heuristic applies whenever no render succeeded, so a 3-word app shell stays `js-dependent`
+  with `confidence: "heuristic"` rather than claiming server-rendered content.
+- Docs: the sample output header says 0.4.3 (it still said 0.3.0), the `--render` section
+  says where Playwright is looked up, and the 0.4.3 entry below is corrected — the npm
+  registry has no botglass package, so installs use the release asset.
+- The compact JSON (`--compact --json`) now says whether the browser render ran: `render` is
+  `{ok, error}` when `--render` was used and `null` when it was not, so an agent reading the
+  file can tell a skipped render from a page that needed none. Before, `renderedWords` was
+  `null` in both cases and the reason existed only in the terminal output. One test.
+
+- **`--image <file>` writes the result as a 1200×630 PNG card**, for a post, an issue or a
+  chat, with `--theme light|dark`. The card carries the count, the verdict per crawler, the
+  URL, the fetch time and the caveat that bounds the number: every request carried the
+  crawler's user agent, not its IP range. It prints "browser render not measured" rather than
+  filling the gap when `--render` was not used, and it says so when the page answered an
+  error instead of showing a table that looks like a result.
+- The card is built from `cardHtml`, a pure function, so the layout is testable without a
+  browser. `test/card-layout.test.ts` measures the rendered height in Chromium across both
+  themes and three verdict shapes and fails if anything — the caveat included — falls
+  outside the 630px frame. It skips, with a reason, where no browser is installed.
+- Card copy says "Eight crawlers", not "Eight AI crawlers": Googlebot and CCBot are in every
+  run and are not AI crawlers.
+- `--image` finds Playwright where the user installed it, not only next to botglass itself.
+  A global install or an `npx` cache run inside a project that has Playwright used to answer
+  "A card needs Playwright to render the image" even when Playwright was right there; the
+  card now looks in the working directory, then in the directory npm was invoked from
+  (`INIT_CWD`), then in botglass's own tree. Verified by installing the packed tarball into a
+  clean prefix and writing a real 2400×1260 card from a separate project.
+- `npm run build` now clears `dist/` first. Stale compiled tests from another branch were
+  being picked up by `npm test` and failing the suite of the branch you were actually on.
+
 ## 0.4.3 — 2026-11-21
 
 - First npm publication, so the documented command is `npx botglass` instead of a
   GitHub install spec. README install lines, the agent/MCP handoff and the CI gate
   snippet now use the package name; the clone instructions stay for contributors.
+  **Corrected 28 Nov 2026: the registry never received the package (`npm view botglass`
+  is a 404), so the documented installs use the v0.4.3 release asset.**
 - `prepublishOnly` runs the test suite, so a package cannot be published from a
   source tree that does not build and pass.
 - No behaviour or verdict changes: 0.4.2 output and scope claims are unchanged.
