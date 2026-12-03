@@ -23,6 +23,8 @@ ul.links a{display:block;padding:16px 4px;text-decoration:none;color:inherit}
 ul.links a:hover{padding-left:8px;transition:padding .12s ease}
 ul.links .t{font-weight:600}
 ul.links .d{color:var(--muted);font-size:14px}
+img.shot{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:12px;background:var(--card);margin:0 0 8px}
+.cap{color:var(--muted);font-size:13px;margin:0 0 28px}
 footer{margin-top:40px;color:var(--muted);font-size:13px}
 a{color:inherit}
 </style>
@@ -31,6 +33,9 @@ a{color:inherit}
 <main>
 <h1>botglass</h1>
 <p class="lead">See your site exactly as AI crawlers see it.</p>
+
+<a href="card-excalidraw.png"><img class="shot" src="card-excalidraw.png" width="1200" height="630" alt="botglass card from a real run on excalidraw.com: eight crawlers each got HTTP 200 and three words of text, verdict js-dependent"></a>
+<p class="cap">A real run, 3 December 2026: eight crawlers, HTTP 200 for all of them, three words each. <a href="demo.html">The full report</a>.</p>
 
 <p>AI crawlers fetch your HTML and never run JavaScript. A React, Next.js or Vue page can look finished to you and near-empty to GPTBot, ClaudeBot and PerplexityBot. botglass fetches the same URL as a normal browser and as eight crawlers, compares the text each one actually receives, checks robots.txt per bot, and prints one verdict per crawler.</p>
 <p>No account, no API key, no dashboard, no telemetry. One command, plain HTTP.</p>
