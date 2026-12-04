@@ -78,6 +78,23 @@ returning the compact verdicts and fixes. Stdio only; nothing listens on a port.
 `--compact` keeps the answer small enough to read in context; `--baseline` turns the
 second run into proof that the fix worked.
 
+Or as a skill, so the agent carries the instructions instead of you pasting them:
+
+```bash
+npx skills add yardworkdev/botglass
+```
+
+Claude Code can install it as a plugin in one step:
+
+```text
+/plugin install botglass --marketplace yardworkdev/botglass
+```
+
+The skill is [`skills/botglass/SKILL.md`](skills/botglass/SKILL.md): how to run the check,
+what each verdict means, and what the tool cannot see. The same repository is a plugin
+marketplace (`.claude-plugin/marketplace.json`), so `claude plugin marketplace add
+yardworkdev/botglass` also works. No account, no registry, no review.
+
 ## Quick start
 
 ```bash

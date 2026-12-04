@@ -1,0 +1,17 @@
+{
+  "name": "botglass",
+  "owner": {
+    "name": "Yardwork",
+    "url": "https://yardwork.dev"
+  },
+  "description": "Free, MIT, local-first tools that measure what the web actually serves. No accounts, no telemetry.",
+  "plugins": [
+    {
+      "name": "botglass",
+      "source": "./",
+      "description": "See a page exactly as AI crawlers see it: eight crawler identities, raw vs rendered text, robots.txt per crawler, one verdict each.",
+      "category": "seo",
+      "tags": ["ai-crawlers", "gptbot", "claudebot", "robots-txt", "llm", "server-side-rendering"]
+    }
+  ]
+}
