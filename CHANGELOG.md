@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+- **Installable as an agent skill, and as a plugin.** `skills/botglass/SKILL.md` carries the
+  job rather than the command: how to run the check, what each verdict means, how the second
+  run proves a fix, and what the tool cannot see (User-Agent is a claim, robots.txt is parsed
+  not obeyed, one fetch is a snapshot). `npx skills add yardworkdev/botglass` installs it with
+  no account; `.claude-plugin/marketplace.json` and `.claude-plugin/plugin.json` make the same
+  repository a Claude Code plugin marketplace, so `/plugin install botglass --marketplace
+  yardworkdev/botglass` works in one step.
+- `test/skill.test.ts` holds the three files to the tool: the skill's frontmatter, the plugin
+  version, and every install pin in the README, the site, `server.json` and the skill must name
+  the released version. A release that forgets one now fails the suite instead of shipping a
+  skill that points at an older tarball.
+
 ## 0.4.5 — 2026-12-03
 
 Found by running the 0.4.4 tarball from an empty prefix against 50 hostile but

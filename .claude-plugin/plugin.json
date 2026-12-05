@@ -1,0 +1,21 @@
+{
+  "name": "botglass",
+  "displayName": "botglass",
+  "version": "0.4.5",
+  "description": "See a page exactly as AI crawlers see it: per-bot fetch, raw vs rendered text, robots.txt per crawler, and the fix.",
+  "author": {
+    "name": "Yardwork",
+    "url": "https://yardwork.dev"
+  },
+  "homepage": "https://yardworkdev.github.io/botglass/",
+  "repository": "https://github.com/yardworkdev/botglass",
+  "license": "MIT",
+  "keywords": [
+    "ai-crawlers",
+    "gptbot",
+    "claudebot",
+    "seo",
+    "robots-txt",
+    "server-side-rendering"
+  ]
+}
