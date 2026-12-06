@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.6 — 2026-12-06
 
 - **The report names the product that blocked you, and stops calling a challenge a rate limit.**
   `edgeMitigation` knew Cloudflare and DataDome; it now also recognises Vercel
