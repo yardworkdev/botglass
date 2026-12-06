@@ -81,7 +81,8 @@ test("an edge that refuses crawler and browser alike is named as a refusal", asy
   assert.doesNotMatch(verdict?.reason ?? "", /the URL itself fails/);
 
   const text = report.advice.join(" ");
-  assert.match(text, /bot management/i);
+  assert.match(text, /bot rules/i);
+  assert.match(text, /Cloudflare challenge/i);
   assert.doesNotMatch(text, /TLS/, "a 403 challenge is not a transport failure");
   assert.doesNotMatch(text, /reachability/);
 });

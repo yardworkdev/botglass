@@ -29,10 +29,48 @@ test("an ordinary 403 from an unknown server names no product", () => {
   assert.equal(edgeMitigation({ server: "nginx" }, "<h1>Forbidden</h1>"), null);
 });
 
-test("an Akamai answer is not labelled Cloudflare", () => {
+test("an Akamai refusal is not called Cloudflare", () => {
   assert.equal(
-    edgeMitigation({ server: "Akamai Ghostname/5.0.0" }, "<p>Access Denied</p>"),
+    edgeMitigation({ server: "AkamaiGHost" }, "<p>Access Denied</p>"),
+    "Akamai denial",
+  );
+});
+
+test("Akamai's own denial page is named, and a branded 403 behind Akamai is not", () => {
+  assert.equal(
+    edgeMitigation({ server: "AkamaiGHost" }, "<HTML><HEAD><TITLE>Access Denied</TITLE></HEAD><BODY>"),
+    "Akamai denial",
+  );
+  // zalando.de answers a 403 from AkamaiNetStorage with its own page: the CDN
+  // carries the refusal but the rule may be the site's, so no product is named.
+  assert.equal(
+    edgeMitigation({ server: "AkamaiNetStorage" }, "<html lang=de><body>Zalando</body></html>"),
     null,
+  );
+});
+
+test("a Vercel challenge is named from its header and from its body", () => {
+  assert.equal(
+    edgeMitigation({ server: "Vercel", "x-vercel-mitigated": "challenge" }, "<html></html>"),
+    "Vercel challenge",
+  );
+  assert.equal(
+    edgeMitigation({ server: "Vercel" }, "<title>Vercel Security Checkpoint</title>"),
+    "Vercel challenge",
+  );
+});
+
+test("a DataDome block page is named from the captcha host in its body", () => {
+  assert.equal(
+    edgeMitigation({ server: "CloudFront" }, `<script src="https://ct.captcha-delivery.com/i.js"></script>`),
+    "DataDome challenge",
+  );
+});
+
+test("a HUMAN captcha shell is named even behind another CDN", () => {
+  assert.equal(
+    edgeMitigation({ server: "Varnish" }, `<div id="px-captcha"></div>`),
+    "HUMAN challenge",
   );
 });
 

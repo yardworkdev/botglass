@@ -232,7 +232,11 @@ export function collectFindings(
   renderError: string | null,
   spaShell = false,
   robots: RobotsCache | null = null,
+  results: BotResult[] = [],
 ): Finding[] {
+  /** The bot-management product that answered these bots, if one left a trace. */
+  const edgeOf = (names: string[]): string | null =>
+    results.find((bot) => names.includes(bot.bot) && bot.mitigation !== null)?.mitigation ?? baseline.mitigation;
   const findings: Finding[] = [];
   const byVerdict = new Map<Verdict, string[]>();
   for (const v of verdicts) {
@@ -306,9 +310,10 @@ export function collectFindings(
 
   const uaBlocked = byVerdict.get("ua-blocked");
   if (uaBlocked && uaBlocked.length > 0) {
+    const edge = edgeOf(uaBlocked);
     findings.push({
       level: "warn",
-      message: `${uaBlocked.join(", ")} are refused by the server (403/406/429) while a browser gets the page. Check CDN/WAF bot rules, not robots.txt.`,
+      message: `${uaBlocked.join(", ")} are refused by the server (403/406/429)${edge ? ` — ${edge}` : ""} while a browser gets the page. Check CDN/WAF bot rules, not robots.txt.`,
     });
   }
 
@@ -441,7 +446,7 @@ export async function auditUrl(
   const spaShell = shellCheck.shell && jsOnly === null;
 
   const verdicts = results.map((bot) => decideVerdict({ bot, baseline, jsOnly, spaShell }));
-  const findings = collectFindings(baseline, verdicts, jsOnly, renderError, spaShell, robots);
+  const findings = collectFindings(baseline, verdicts, jsOnly, renderError, spaShell, robots, results);
   const usage = resolveUsage(robots.groups, pathWithQueryOf(url), BASELINE.robotsToken);
 
   const page = {

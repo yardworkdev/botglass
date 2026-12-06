@@ -28,8 +28,26 @@ export function edgeMitigation(headers: Record<string, string>, body: string): s
   if (headers["cf-mitigated"] !== undefined || (isCloudflare(headers) && cloudflareMarker)) {
     return "Cloudflare challenge";
   }
-  if (headers["x-datadome-cld"] !== undefined || /\.datadome\.net|datadome[_-]captcha/.test(body)) {
+  if (headers["x-vercel-mitigated"] !== undefined || /Vercel Security Checkpoint/.test(body)) {
+    return "Vercel challenge";
+  }
+  if (
+    headers["x-datadome-cld"] !== undefined ||
+    /\.datadome\.net|datadome[_-]captcha|captcha-delivery\.com/.test(body)
+  ) {
     return "DataDome challenge";
+  }
+  // Akamai's own denial page: the edge answered, with the product's stock page.
+  // The `Server` header alone is not enough — Akamai fronts sites that deny on
+  // their own rules too, and naming the CDN for a site's decision sends people
+  // to the wrong console.
+  if (/akamai/i.test(headers["server"] ?? "") && /Access Denied/.test(body)) {
+    return "Akamai denial";
+  }
+  // HUMAN (formerly PerimeterX) serves its captcha shell inside the site's page,
+  // sometimes behind another CDN, so the body is the only reliable trace.
+  if (/px-captcha|_pxAppId|px-cdn\.net/.test(body)) {
+    return "HUMAN challenge";
   }
   return null;
 }
@@ -60,7 +78,7 @@ export interface FetchOutcome {
 }
 
 /** The handful of response headers that change how a result should be read. */
-const HEADER_NAMES = ["server", "cf-mitigated", "x-datadome-cld"];
+const HEADER_NAMES = ["server", "cf-mitigated", "x-vercel-mitigated", "x-datadome-cld"];
 
 function pickHeaders(response: Response): Record<string, string> {
   const out: Record<string, string> = {};
