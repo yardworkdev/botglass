@@ -75,6 +75,10 @@ Cursor and others: the same command in `.cursor/mcp.json` / `mcp.json`):
 It exposes two tools: `audit_url` (one page) and `audit_sitemap` (up to 50 pages), both
 returning the compact verdicts and fixes. Stdio only; nothing listens on a port.
 
+[![yardworkdev/botglass MCP server](https://glama.ai/mcp/servers/yardworkdev/botglass/badges/score.svg)](https://glama.ai/mcp/servers/yardworkdev/botglass)
+— the [Glama listing](https://glama.ai/mcp/servers/yardworkdev/botglass) shows both tools and
+their quality score.
+
 `--compact` keeps the answer small enough to read in context; `--baseline` turns the
 second run into proof that the fix worked.
 
