@@ -13,7 +13,7 @@
     {
       "registryType": "mcpb",
       "identifier": "https://github.com/yardworkdev/botglass/releases/download/v0.4.6/botglass-0.4.6.mcpb",
-      "fileSha256": "7f301651d7551e9b4898a859463d49d3922367bb4b04daa2db4bf920c980c3a0",
+      "fileSha256": "81ed3a985b3db62bbd1adba106767bc13beee59de311aad5be2c4f0f4ca568d3",
       "transport": {
         "type": "stdio"
       }
