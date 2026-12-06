@@ -117,10 +117,17 @@ export function adviceForPage(page: PageReport): string[] {
     if (refused.length > 0) {
       const status = statusOf.get(refused[0] as string) ?? null;
       const edge = page.bots.find((bot) => refused.includes(bot.bot) && bot.mitigation !== null)?.mitigation ?? null;
-      const cause = status === 429 ? "rate limits" : status === 401 ? "authentication" : "bot management";
+      const cause =
+        edge !== null
+          ? "the edge's bot rules"
+          : status === 429
+            ? "rate limits at your edge"
+            : status === 401
+              ? "authentication at your edge"
+              : "bot management at your edge";
       edgeCovered = true;
       out.push(
-        `${collapseBots(refused)} ${refused.length === 1 ? "was" : "were"} refused HTTP ${status}${edge ? ` by ${edge}` : ""}; a plain browser got the same. Check ${cause} at your edge, not robots.txt.`,
+        `${collapseBots(refused)} ${refused.length === 1 ? "was" : "were"} refused HTTP ${status}${edge ? ` by ${edge}` : ""}; a plain browser got the same. Check ${cause}, not robots.txt.`,
       );
     }
     if (answered.length > 0) {
@@ -147,8 +154,9 @@ export function adviceForPage(page: PageReport): string[] {
         .filter((status): status is number => typeof status === "number"),
     );
     const code = statuses.size === 1 ? ` with HTTP ${Array.from(statuses)[0]}` : "";
+    const edge = page.bots.find((bot) => blocked.includes(bot.bot) && bot.mitigation !== null)?.mitigation ?? null;
     out.push(
-      `${listBots(blocked)} ${blocked.length === 1 ? "was" : "were"} refused${code}; check WAF/CDN bot rules, user-agent filtering and rate limits in front of the origin.`,
+      `${listBots(blocked)} ${blocked.length === 1 ? "was" : "were"} refused${code}${edge ? ` by ${edge}` : ""}; check WAF/CDN bot rules, user-agent filtering and rate limits in front of the origin.`,
     );
   }
   const cloaked = groups.get("cloaked");

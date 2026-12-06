@@ -86,8 +86,21 @@ test("a refusal served to crawler and browser alike is called bot management", (
   });
   const advice = adviceForPage(page);
   assert.match(advice[0] as string, /GPTBot was refused HTTP 403 by Cloudflare challenge/);
-  assert.match(advice[0] as string, /bot management/);
+  assert.match(advice[0] as string, /bot rules/);
   assert.doesNotMatch(advice.join(" "), /TLS/);
+});
+
+test("a 429 that names a blocker is bot protection, not rate limiting", () => {
+  const page = makePage({
+    verdicts: [["GPTBot", "error"], ["ClaudeBot", "error"]],
+    botStatuses: { GPTBot: 429, ClaudeBot: 429 },
+    baselineStatus: 429,
+    mitigations: { GPTBot: "Vercel challenge", ClaudeBot: "Vercel challenge" },
+  });
+  const advice = adviceForPage(page);
+  assert.match(advice[0] as string, /refused HTTP 429 by Vercel challenge/);
+  assert.match(advice[0] as string, /bot rules/);
+  assert.doesNotMatch(advice[0] as string, /rate limits/);
 });
 
 test("a 429 to everyone is advice about rate limiting, not about the page", () => {

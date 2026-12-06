@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+- **The report names the product that blocked you, and stops calling a challenge a rate limit.**
+  `edgeMitigation` knew Cloudflare and DataDome; it now also recognises Vercel
+  (`x-vercel-mitigated`, observed live on yardwork.dev), Akamai's own denial page (only with
+  `Server: Akamai*` *and* its stock "Access Denied" body — a branded 403 behind Akamai is still
+  unnamed, because the rule may be the site's), DataDome's captcha host in the body, and HUMAN's
+  captcha shell (seen live on bloomberg.com). A refusal that named a product used to say "check
+  rate limits at your edge" when the status was 429, which contradicted the name in the same
+  sentence; it now says "check the edge's bot rules".
+- Measured before the change, 6 Dec: of 60 major sites fetched as GPTBot by hand, **23 refused
+  the crawler outright**; among those, Akamai answered 5 (airbnb, zalando, idealo, salesforce,
+  sap), Cloudflare 5, DataDome 3 (forbes, paypal, reuters) and HUMAN 1 (bloomberg). Not a random
+  sample — the list was chosen by hand — but the four products are the ones a site owner will
+  meet, and now three of the four are named. Live checks after the change: yardwork.dev →
+  "refused HTTP 429 by Vercel challenge", bloomberg.com → "by HUMAN challenge", airbnb.com →
+  "refused with HTTP 403 by Akamai denial". 204 tests, 202 pass, 2 skipped.
+
 - **Installable as an agent skill, and as a plugin.** `skills/botglass/SKILL.md` carries the
   job rather than the command: how to run the check, what each verdict means, how the second
   run proves a fix, and what the tool cannot see (User-Agent is a claim, robots.txt is parsed
