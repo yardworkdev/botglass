@@ -19,10 +19,10 @@ crawl permission. HTTP response-header preferences are not measured; see the sco
 ## Install
 
 One command, no account and no registry: install the built package from this repository's
-v0.4.6 release. Node 20+ is the only requirement.
+v0.4.7 release. Node 20+ is the only requirement.
 
 ```bash
-npm install -g https://github.com/yardworkdev/botglass/releases/download/v0.4.6/botglass-0.4.6.tgz
+npm install -g https://github.com/yardworkdev/botglass/releases/download/v0.4.7/botglass-0.4.7.tgz
 botglass https://example.com
 ```
 
@@ -30,15 +30,15 @@ Or run it without installing anything (Git and Node 20+, because npm fetches the
 compiles TypeScript):
 
 ```bash
-npx -y github:yardworkdev/botglass#v0.4.6 https://example.com
+npx -y github:yardworkdev/botglass#v0.4.7 https://example.com
 ```
 
-Both run the same v0.4.6 code. The npm registry does not carry the package yet, so plain
+Both run the same v0.4.7 code. The npm registry does not carry the package yet, so plain
 `npm install -g botglass` and `npx botglass` fail today; this page switches to them once it does.
 The examples below use the `npx` form, which needs no install.
 
-**MCP clients that support MCP Bundles:** the same server also ships as `botglass-0.4.6.mcpb`
-([release asset](https://github.com/yardworkdev/botglass/releases/download/v0.4.6/botglass-0.4.6.mcpb))
+**MCP clients that support MCP Bundles:** the same server also ships as `botglass-0.4.7.mcpb`
+([release asset](https://github.com/yardworkdev/botglass/releases/download/v0.4.7/botglass-0.4.7.mcpb))
 and is listed in the official MCP registry as `io.github.rudibrdev/botglass`
 ([search](https://registry.modelcontextprotocol.io/?q=botglass)). It bundles the compiled
 server, so there is no npm or TypeScript step — only Node 20+ at runtime.
@@ -50,7 +50,7 @@ Two ways. As a shell command your agent runs:
 ```text
 Check whether AI crawlers can read our site. Run:
 
-  npx -y github:yardworkdev/botglass#v0.4.6 <URL> --render --compact
+  npx -y github:yardworkdev/botglass#v0.4.7 <URL> --render --compact
 
 Summarise the verdicts in two sentences and list the fixes it gives.
 After we deploy a fix, run the same command again with --baseline .botglass.json
@@ -58,7 +58,7 @@ and tell me exactly what changed since the previous run.
 ```
 
 Or as an MCP server, so the agent calls it as a tool. Add this to your MCP config
-(Claude Code: `claude mcp add botglass -- npx -y github:yardworkdev/botglass#v0.4.6 mcp`;
+(Claude Code: `claude mcp add botglass -- npx -y github:yardworkdev/botglass#v0.4.7 mcp`;
 Cursor and others: the same command in `.cursor/mcp.json` / `mcp.json`):
 
 ```json
@@ -66,7 +66,7 @@ Cursor and others: the same command in `.cursor/mcp.json` / `mcp.json`):
   "mcpServers": {
     "botglass": {
       "command": "npx",
-      "args": ["-y", "github:yardworkdev/botglass#v0.4.6", "mcp"]
+      "args": ["-y", "github:yardworkdev/botglass#v0.4.7", "mcp"]
     }
   }
 }
@@ -102,7 +102,7 @@ yardworkdev/botglass` also works. No account, no registry, no review.
 ## Quick start
 
 ```bash
-npx -y github:yardworkdev/botglass#v0.4.6 https://example.com
+npx -y github:yardworkdev/botglass#v0.4.7 https://example.com
 ```
 
 Requires Node 20 or newer, plus Git for this install form. For a reusable command without
@@ -117,7 +117,7 @@ node dist/src/cli.js https://example.com
 ```
 
 Wherever the rest of this page says `botglass`, read
-`npx -y github:yardworkdev/botglass#v0.4.6` (or `node dist/src/cli.js` in a clone) until the
+`npx -y github:yardworkdev/botglass#v0.4.7` (or `node dist/src/cli.js` in a clone) until the
 npm package exists.
 
 ## What it prints
@@ -126,7 +126,7 @@ Real output, from `botglass https://excalidraw.com https://nextjs.org --render` 
 nextjs.org rows are trimmed):
 
 ```
-botglass 0.4.6  2 page(s), 8 bots, render on
+botglass 0.4.7  2 page(s), 8 bots, render on
 
 https://excalidraw.com/
   HTTP 200, 3 words in raw HTML, 80 words rendered
@@ -155,7 +155,7 @@ The exit code stays 0 until you ask for a gate with `--fail-on` or `--max-js-onl
 | --- | --- | --- |
 | `ok` | the crawler gets the page | 2xx, robots allows it, text matches a browser |
 | `js-dependent` | content arrives only after JavaScript | measured with `--render` (raw text under half of the rendered text, rendered page at least 50 words), otherwise a labelled heuristic (near-empty body plus an app mount node) |
-| `cloaked` | the crawler gets different text than a browser | 5-word-shingle Jaccard similarity below 0.5, both versions at least 30 words, crawler sees less text |
+| `cloaked` | the crawler gets different or far less text than a browser | 5-word-shingle Jaccard similarity below 0.5 with at least 30 words on both sides, or a browser page of 100+ words while the crawler gets under a fifth — a silent bot wall or a per-UA stub |
 | `robots-blocked` | robots.txt forbids this crawler here | RFC 9309 matching: longest path wins, `Allow` wins ties, `*` groups respected |
 | `ua-blocked` | the server refuses the crawler | 401/403/406/429/451 for the bot while a browser gets 2xx |
 | `error` | nothing useful to say about the content | no answer at all, the URL fails for a browser too, or the edge refused the crawler and a plain browser alike (401/403/406/429/451) |
@@ -280,7 +280,7 @@ and says `confidence: "heuristic"`.
 
 ```yaml
 - name: Crawler visibility gate
-  run: npx -y github:yardworkdev/botglass#v0.4.6 https://example.com --fail-on ua-blocked,error,cloaked
+  run: npx -y github:yardworkdev/botglass#v0.4.7 https://example.com --fail-on ua-blocked,error,cloaked
 ```
 
 Exit codes: `0` pass, `1` gate failed, `2` usage or runtime error. `--json` writes a
@@ -315,9 +315,11 @@ it after comparing, so the next run measures against the newest state.
   usually depends on.
 - **robots.txt is parsed, not obeyed.** The tool fetches anyway, because seeing whether the
   server enforces its own rules is useful. A compliant crawler would stop at the block.
-- **`cloaked` and shell-based `js-dependent` are heuristics.** They name the numbers behind
-  them; if the numbers look wrong, the verdict is wrong. `--render` moves `js-dependent`
-  from heuristic to measured.
+- **`cloaked` from similarity is a heuristic; the stub rule is measured.** They name the numbers
+  behind them; if the numbers look wrong, the verdict is wrong. A browser page of at least 100
+  words against a crawler response under a fifth of that is a plain word count, not a guess, and
+  that is the shape a silent bot wall usually takes. `--render` moves `js-dependent` from heuristic
+  to measured.
 - **One fetch is a snapshot.** CDNs, A/B tests and bot management change answers. The
   report prints the fetch time for that reason.
 - **A refusal is not an outage.** When the crawler and a plain browser both get

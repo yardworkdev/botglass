@@ -55,6 +55,10 @@ test("a bot-only 403 is ua-blocked, not a broken page", async () => {
   const verdict = report.verdicts[0];
   assert.equal(verdict?.verdict, "ua-blocked");
   assert.match(verdict?.reason ?? "", /HTTP 403/);
+  assert.ok(
+    report.findings.some((f) => /^ClaudeBot is refused by the server/.test(f.message)),
+    "one crawler takes a singular verb",
+  );
 });
 
 test("a page that fails for browsers too is an error, not a bot problem", async () => {
@@ -246,9 +250,37 @@ test("verdict priority: robots before http status", () => {
   );
 });
 
-test("cloaking needs both pages to be substantial", () => {
-  const smallBot = fakeBot({ similarityToBaseline: 0.2, wordCount: 20 });
-  assert.equal(decideVerdict({ bot: smallBot, baseline, jsOnly: null, ...noShell }).verdict, "ok");
+test("a 200 challenge page served only to crawlers is cloaked, not ok", async () => {
+  const report = await auditUrl(`${fixture.base}/softblock`, one("GPTBot"), options);
+  assert.equal(report.baseline.status, 200);
+  assert.equal(report.baseline.wordCount > 100, true, "the browser gets a real page");
+  const verdict = report.verdicts[0];
+  assert.equal(verdict?.verdict, "cloaked", verdict?.reason);
+  assert.equal(verdict?.confidence, "measured", "a word count against a real page is a fact");
+  assert.match(verdict?.reason ?? "", /words for the crawler/);
+  assert.match(verdict?.reason ?? "", /Cloudflare challenge/, "the product that answered is named");
+  assert.ok(
+    report.findings.some((f) => /^GPTBot receives materially different text/.test(f.message)),
+    "one crawler takes a singular verb",
+  );
+});
+
+test("a stub against a substantial browser page is cloaked even under 30 words", () => {
+  const bigBrowser = { ...baseline, wordCount: 392 };
+  const stub = fakeBot({ similarityToBaseline: 0.05, wordCount: 21 });
+  const verdict = decideVerdict({ bot: stub, baseline: bigBrowser, jsOnly: null, ...noShell });
+  assert.equal(verdict.verdict, "cloaked");
+  assert.equal(verdict.confidence, "measured");
+  assert.match(verdict.reason, /21 words for the crawler while a browser gets 392/);
+});
+
+test("a thin page seen by browser and crawler alike is not cloaked", () => {
+  const thinBrowser = { ...baseline, wordCount: 60 };
+  const thinBot = fakeBot({ similarityToBaseline: 0.2, wordCount: 20 });
+  assert.equal(
+    decideVerdict({ bot: thinBot, baseline: thinBrowser, jsOnly: null, ...noShell }).verdict,
+    "ok",
+  );
 });
 
 test("a bot that sees less text than the browser is cloaked when the scores diverge", () => {

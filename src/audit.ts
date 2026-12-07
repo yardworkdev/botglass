@@ -166,18 +166,33 @@ export function decideVerdict(input: VerdictInput): BotVerdict {
     };
   }
 
-  if (
+  // Two shapes of "the crawler did not get the page the browser got":
+  //  - different text at comparable volume (the classic per-UA template),
+  //  - a stub against a substantial browser page. The second one used to slip
+  //    through: a 21-word consent shell served to GPTBot while a browser got
+  //    392 words was called `ok`, because the old rule only looked at pages of
+  //    30 words or more on the crawler's side. A silent bot wall is exactly
+  //    this shape, so it must be reported, not excused.
+  const similarButDifferent =
     bot.similarityToBaseline !== null &&
     bot.similarityToBaseline < 0.5 &&
     bot.wordCount >= 30 &&
     baseline.wordCount >= 30 &&
-    bot.wordCount < baseline.wordCount
-  ) {
+    bot.wordCount < baseline.wordCount;
+  const aStubAgainstRealContent =
+    baseline.status !== null &&
+    baseline.status < 400 &&
+    baseline.wordCount >= 100 &&
+    bot.wordCount < baseline.wordCount * 0.2;
+  if (similarButDifferent || aStubAgainstRealContent) {
+    const edge = bot.mitigation === null ? "" : ` (${bot.mitigation})`;
     return {
       bot: name,
       verdict: "cloaked",
-      reason: `text only ${(bot.similarityToBaseline * 100).toFixed(0)}% similar to the browser version (${bot.wordCount} vs ${baseline.wordCount} words)`,
-      confidence: "heuristic",
+      reason: similarButDifferent
+        ? `text only ${(bot.similarityToBaseline! * 100).toFixed(0)}% similar to the browser version (${bot.wordCount} vs ${baseline.wordCount} words)`
+        : `HTTP ${bot.status} with ${bot.wordCount} words for the crawler while a browser gets ${baseline.wordCount} — a server-side difference, not a rendering one${edge}`,
+      confidence: similarButDifferent ? "heuristic" : "measured",
     };
   }
 
@@ -304,7 +319,7 @@ export function collectFindings(
   if (cloaked && cloaked.length > 0) {
     findings.push({
       level: "warn",
-      message: `${cloaked.join(", ")} receive materially different text than a browser for the same URL. That is either deliberate cloaking or bot-specific templating.`,
+      message: `${cloaked.join(", ")} ${cloaked.length === 1 ? "receives" : "receive"} materially different text than a browser for the same URL. That is either deliberate cloaking or bot-specific templating.`,
     });
   }
 
@@ -313,7 +328,7 @@ export function collectFindings(
     const edge = edgeOf(uaBlocked);
     findings.push({
       level: "warn",
-      message: `${uaBlocked.join(", ")} are refused by the server (403/406/429)${edge ? ` — ${edge}` : ""} while a browser gets the page. Check CDN/WAF bot rules, not robots.txt.`,
+      message: `${uaBlocked.join(", ")} ${uaBlocked.length === 1 ? "is" : "are"} refused by the server (403/406/429)${edge ? ` — ${edge}` : ""} while a browser gets the page. Check CDN/WAF bot rules, not robots.txt.`,
     });
   }
 

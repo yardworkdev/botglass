@@ -3,7 +3,7 @@
   "name": "io.github.rudibrdev/botglass",
   "title": "botglass",
   "description": "See a page as AI crawlers do: per-bot status, words actually received, robots rules and the fix.",
-  "version": "0.4.6",
+  "version": "0.4.7",
   "websiteUrl": "https://yardworkdev.github.io/botglass/",
   "repository": {
     "url": "https://github.com/yardworkdev/botglass",
@@ -12,7 +12,7 @@
   "packages": [
     {
       "registryType": "mcpb",
-      "identifier": "https://github.com/yardworkdev/botglass/releases/download/v0.4.6/botglass-0.4.6.mcpb",
+      "identifier": "https://github.com/yardworkdev/botglass/releases/download/v0.4.7/botglass-0.4.7.mcpb",
       "fileSha256": "81ed3a985b3db62bbd1adba106767bc13beee59de311aad5be2c4f0f4ca568d3",
       "transport": {
         "type": "stdio"
