@@ -1,7 +1,7 @@
 {
   "name": "botglass",
   "displayName": "botglass",
-  "version": "0.4.6",
+  "version": "0.4.7",
   "description": "See a page exactly as AI crawlers see it: per-bot fetch, raw vs rendered text, robots.txt per crawler, and the fix.",
   "author": {
     "name": "Yardwork",

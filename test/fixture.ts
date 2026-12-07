@@ -147,6 +147,19 @@ export async function startFixture(): Promise<Fixture> {
       // The same refusal with no edge signature at all: still a refusal, not an outage.
       case "/refused":
         return send(403, page("Access denied", "<p>You have been blocked.</p>"));
+      // A silent bot wall: HTTP 200 with a challenge page for crawlers while a
+      // browser gets the article. Some WAFs answer 200 instead of 403, and a
+      // report that calls this "ok" is the worst thing this tool can do.
+      case "/softblock":
+        if (/bot|crawl|spider/i.test(ua)) {
+          res.writeHead(200, {
+            "content-type": "text/html; charset=utf-8",
+            server: "cloudflare",
+            "cf-mitigated": "challenge",
+          });
+          return res.end(CHALLENGE);
+        }
+        return send(200, page("Server-rendered article", paragraphs(ARTICLE)));
       case "/busy":
         return send(429, page("Too many requests", "<p>Slow down.</p>"));
       case "/secret":

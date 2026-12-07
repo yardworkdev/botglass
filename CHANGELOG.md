@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.4.7 — 2026-12-07
+
+- **A silent bot wall is no longer reported as `ok`.** On 7 Dec, `botglass 0.4.6 https://google.com/`
+  printed `ok — server-rendered content, bot allowed` while GPTBot received HTTP 200 with 21 words
+  (a consent/legal stub) and a plain browser received 386. The old cloaking rule only looked at
+  responses of 30 words or more on the crawler side, and a wall is usually shorter than that. The
+  rule now also fires on a measured shape: a browser page of at least 100 words while the crawler
+  gets less than a fifth of them. Thin pages served to both sides (60 vs 20 words) stay `ok`, and a
+  crawler that receives *more* text is untouched.
+- The same rule catches a WAF that answers with HTTP 200 and a challenge page instead of 403: the
+  test fixture serves a Cloudflare interstitial that way, and 0.4.7 reports `cloaked` with the word
+  counts and `(Cloudflare challenge)` in the reason, where 0.4.6 said `ok`.
+- Re-audited 34 sites as GPTBot after the change: one verdict changed, google.com from `ok` to
+  `cloaked`; the other fetched pages were unchanged. Two finding lines also said "GPTBot receive"
+  and "GPTBot are refused" for a single crawler; they now agree in number. 206 tests, 204 pass,
+  2 skipped (Playwright-gated).
+
 ## 0.4.6 — 2026-12-06
 
 - **The report names the product that blocked you, and stops calling a challenge a rate limit.**
