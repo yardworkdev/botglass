@@ -122,7 +122,19 @@ test("an error only the crawler got is not blamed on the browser", () => {
     baselineStatus: 200,
   });
   const advice = adviceForPage(page);
-  assert.match(advice[0] as string, /HTTP 500 while a browser loads the page/);
+  assert.match(advice[0] as string, /HTTP 500 while a plain request loads the page/);
+});
+
+test("a refusal code of the site's own reaches the reader as a block", () => {
+  const page = makePage({
+    verdicts: [["GPTBot", "ua-blocked"]],
+    botStatuses: { GPTBot: 471 },
+    baselineStatus: 200,
+  });
+  const advice = adviceForPage(page);
+  assert.match(advice[0] as string, /refused with HTTP 471/);
+  assert.match(advice[0] as string, /bot rules/);
+  assert.doesNotMatch(advice.join(" "), /TLS/);
 });
 
 test("a 401 to everyone is advice about authentication, not about bots", () => {

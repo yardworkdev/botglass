@@ -61,6 +61,32 @@ test("a bot-only 403 is ua-blocked, not a broken page", async () => {
   );
 });
 
+test("a refusal code of the site's own is a refusal, not an outage", async () => {
+  const report = await auditUrl(`${fixture.base}/odd-refusal`, one("GPTBot"), options);
+  const verdict = report.verdicts[0];
+  assert.equal(verdict?.verdict, "ua-blocked");
+  assert.match(verdict?.reason ?? "", /HTTP 471/);
+  assert.match(verdict?.reason ?? "", /not a standard refusal code/);
+  assert.doesNotMatch(verdict?.reason ?? "", /the URL itself fails/);
+  assert.match(report.advice.join(" "), /HTTP 471/);
+  assert.doesNotMatch(report.advice.join(" "), /TLS/);
+});
+
+test("a 404 only the crawler gets is a block; a 404 for both is a missing page", async () => {
+  const blocked = await auditUrl(`${fixture.base}/gone-for-bots`, one("GPTBot"), options);
+  assert.equal(blocked.verdicts[0]?.verdict, "ua-blocked");
+  assert.match(blocked.verdicts[0]?.reason ?? "", /HTTP 404/);
+
+  const missing = await auditUrl(`${fixture.base}/nope`, one("GPTBot"), options);
+  assert.equal(missing.verdicts[0]?.verdict, "error");
+});
+
+test("a 5xx for the crawler alone stays an error, not a block", async () => {
+  const report = await auditUrl(`${fixture.base}/server-error`, one("GPTBot"), options);
+  assert.equal(report.verdicts[0]?.verdict, "error");
+  assert.match(report.verdicts[0]?.reason ?? "", /HTTP 503/);
+});
+
 test("a page that fails for browsers too is an error, not a bot problem", async () => {
   const report = await auditUrl(`${fixture.base}/nope`, one("GPTBot"), options);
   assert.equal(report.httpStatus, 404);
@@ -81,7 +107,7 @@ test("an edge that refuses crawler and browser alike is named as a refusal", asy
   assert.equal(verdict?.verdict, "error", "the page was never delivered, so there is no content verdict");
   assert.equal(verdict?.confidence, "measured");
   assert.match(verdict?.reason ?? "", /HTTP 403/);
-  assert.match(verdict?.reason ?? "", /plain browser/);
+  assert.match(verdict?.reason ?? "", /plain request/);
   assert.doesNotMatch(verdict?.reason ?? "", /the URL itself fails/);
 
   const text = report.advice.join(" ");
