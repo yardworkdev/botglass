@@ -160,6 +160,23 @@ export async function startFixture(): Promise<Fixture> {
           return res.end(CHALLENGE);
         }
         return send(200, page("Server-rendered article", paragraphs(ARTICLE)));
+      // A status of the site's own choosing rather than a standard refusal code:
+      // spiegel.de answers 471 to GPTBot, x.com answers 402. Only the crawler
+      // gets it, so the report has to call it a block.
+      case "/odd-refusal":
+        return /bot|crawl|spider/i.test(ua)
+          ? send(471, page("Blocked", "<p>Access to this resource is blocked.</p>"))
+          : send(200, page("Server-rendered article", paragraphs(ARTICLE)));
+      // 404 for the crawler alone: some sites hide pages from bots this way.
+      case "/gone-for-bots":
+        return /bot|crawl|spider/i.test(ua)
+          ? send(404, page("Not found", "<p>Nothing here.</p>"))
+          : send(200, page("Server-rendered article", paragraphs(ARTICLE)));
+      // 5xx for the crawler alone stays an error: something failed, it is not a block.
+      case "/server-error":
+        return /bot|crawl|spider/i.test(ua)
+          ? send(503, page("Unavailable", "<p>Try again later.</p>"))
+          : send(200, page("Server-rendered article", paragraphs(ARTICLE)));
       case "/busy":
         return send(429, page("Too many requests", "<p>Slow down.</p>"));
       case "/secret":

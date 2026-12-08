@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.4.8 — 2026-12-08
+
+- **A refusal is not an outage, whatever code the site picked.** Refusals were recognised only from
+  five standard statuses (401/403/406/429/451); every other 4xx became `error HTTP 471` with advice
+  about the *page*, which is an outage label on a block and leaves the reader nothing to do. Two
+  sites in the 6 Dec evidence set do exactly this: **spiegel.de answers 471 to GPTBot**, x.com
+  answered **402**. Now any 4xx the crawler alone receives, while a plain request to the same URL
+  gets 2xx, is `ua-blocked`, and the reason says when the code is the site's own rather than a
+  standard one. A 5xx, and a 404 for both sides, stay `error`.
+- **The report says what it measured.** The baseline is a plain HTTP request with a browser
+  user-agent, no JavaScript and no cookies, so "a plain browser got the same" claimed a browser we
+  never ran; it now reads "a plain request (no JavaScript) got the same". The same correction in
+  four places: the both-refused reason, the edge finding, the "URL itself fails" advice and the
+  URL-level advice.
+- The `ua-blocked` finding names the status codes it actually saw instead of a fixed list
+  `(403/406/429)`, which had already dropped 401 and 451.
+- Re-audited ten major sites after the change: totals unchanged (4 ok · 48 robots-blocked ·
+  16 ua-blocked · 12 error). Both live examples announce themselves in robots.txt, which decides a
+  row before the status is read (spiegel.de disallows six crawlers, x.com seven), so no live verdict
+  moves today; a raw fetch confirms the responses (spiegel.de — GPTBot 471, plain 200; x.com —
+  GPTBot 402, plain 200), and a fixture that serves 471 to crawlers and 200 to everyone else pins
+  the rule. 210 tests, 208 pass, 2 skipped (Playwright-gated).
+
 ## 0.4.7 — 2026-12-07
 
 - **A silent bot wall is no longer reported as `ok`.** On 7 Dec, `botglass 0.4.6 https://google.com/`

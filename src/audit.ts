@@ -8,7 +8,7 @@
 
 import { BASELINE, type BotIdentity } from "./bots.js";
 import { extractPage, looksLikeSpaShell } from "./html.js";
-import { fetchAs, isRefusal, originOf, sleep } from "./fetch.js";
+import { fetchAs, isCrawlerSpecificRefusal, isRefusal, originOf, sleep } from "./fetch.js";
 import { isAllowed, parseRobots, pathWithQueryOf, type RobotsGroup } from "./robots.js";
 import { resolveUsage } from "./aipref.js";
 import { jsOnlyReport, similarity } from "./diff.js";
@@ -139,22 +139,28 @@ export function decideVerdict(input: VerdictInput): BotVerdict {
         return {
           bot: name,
           verdict: "error",
-          reason: `HTTP ${bot.status} to the crawler and HTTP ${baseline.status} to a plain browser: the edge in front of the origin refused both${edge ? ` (${edge})` : ""}`,
+          reason: `HTTP ${bot.status} to the crawler and HTTP ${baseline.status} to a plain request: the edge in front of the origin refused both${edge ? ` (${edge})` : ""}`,
           confidence: "measured",
         };
       }
       return {
         bot: name,
         verdict: "error",
-        reason: `HTTP ${bot.status} for the bot and HTTP ${baseline.status} for a browser: the URL itself fails`,
+        reason: `HTTP ${bot.status} for the bot and HTTP ${baseline.status} for a plain request: the URL itself fails`,
         confidence: "measured",
       };
     }
-    if (isRefusal(bot.status)) {
+    if (isCrawlerSpecificRefusal(bot.status, baseline.status)) {
+      // The site chose a status of its own (spiegel.de: 471, x.com: 402) or a
+      // standard one; either way only the crawler got it, so it is a block and
+      // the report has to say so instead of leaving an "error" the reader cannot act on.
+      const note = isRefusal(bot.status)
+        ? ""
+        : ` — ${bot.status} is not a standard refusal code, but only this client gets it`;
       return {
         bot: name,
         verdict: "ua-blocked",
-        reason: `HTTP ${bot.status} for the bot, HTTP ${baseline.status} for a browser`,
+        reason: `HTTP ${bot.status} for the bot, HTTP ${baseline.status} for a plain request${note}`,
         confidence: "measured",
       };
     }
@@ -267,8 +273,8 @@ export function collectFindings(
     });
   } else if (baseline.status !== null && baseline.status >= 400) {
     const what = isRefusal(baseline.status)
-      ? "The edge in front of your origin refused a normal browser too"
-      : "The URL returns a browser error too";
+      ? "The edge in front of your origin refused a plain request too"
+      : "The URL returns an error to a plain request too";
     findings.push({
       level: "error",
       message: `${what} (HTTP ${baseline.status}). Nothing below is a content verdict until that is answered.`,
@@ -326,9 +332,17 @@ export function collectFindings(
   const uaBlocked = byVerdict.get("ua-blocked");
   if (uaBlocked && uaBlocked.length > 0) {
     const edge = edgeOf(uaBlocked);
+    const codes = Array.from(
+      new Set(
+        results
+          .filter((bot) => uaBlocked.includes(bot.bot) && typeof bot.status === "number")
+          .map((bot) => bot.status as number),
+      ),
+    ).sort((a, b) => a - b);
+    const codeText = codes.length === 0 ? "" : ` (HTTP ${codes.join(", ")})`;
     findings.push({
       level: "warn",
-      message: `${uaBlocked.join(", ")} ${uaBlocked.length === 1 ? "is" : "are"} refused by the server (403/406/429)${edge ? ` — ${edge}` : ""} while a browser gets the page. Check CDN/WAF bot rules, not robots.txt.`,
+      message: `${uaBlocked.join(", ")} ${uaBlocked.length === 1 ? "is" : "are"} refused by the server${codeText}${edge ? ` — ${edge}` : ""} while a plain request gets the page. Check CDN/WAF bot rules, not robots.txt.`,
     });
   }
 

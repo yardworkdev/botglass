@@ -127,15 +127,15 @@ export function adviceForPage(page: PageReport): string[] {
               : "bot management at your edge";
       edgeCovered = true;
       out.push(
-        `${collapseBots(refused)} ${refused.length === 1 ? "was" : "were"} refused HTTP ${status}${edge ? ` by ${edge}` : ""}; a plain browser got the same. Check ${cause}, not robots.txt.`,
+        `${collapseBots(refused)} ${refused.length === 1 ? "was" : "were"} refused HTTP ${status}${edge ? ` by ${edge}` : ""}; a plain request (no JavaScript) got the same. Check ${cause}, not robots.txt.`,
       );
     }
     if (answered.length > 0) {
       const status = statusOf.get(answered[0] as string) ?? null;
       out.push(
         page.baseline.status !== null && page.baseline.status >= 400
-          ? `The URL itself answers HTTP ${page.baseline.status} to a normal browser; fix the page before judging crawler access.`
-          : `${collapseBots(answered)} ${answered.length === 1 ? "got" : "were given"} HTTP ${status} while a browser loads the page; that is an error specific to these crawlers, most likely a rule at the edge rather than in the site.`,
+          ? `The URL itself answers HTTP ${page.baseline.status} to a plain request; fix the page before judging crawler access.`
+          : `${collapseBots(answered)} ${answered.length === 1 ? "got" : "were given"} HTTP ${status} while a plain request loads the page; that is an error specific to these crawlers, most likely a rule at the edge rather than in the site.`,
       );
     }
     if (unreachable.length > 0) {

@@ -19,6 +19,22 @@ export function isRefusal(status: number | null): boolean {
 }
 
 /**
+ * A status that only the crawler receives is a refusal whatever the code says.
+ *
+ * The statuses above mean "not welcome" on their own. Sites also refuse with
+ * codes of their own choosing — spiegel.de answers 471 to GPTBot, x.com answers
+ * 402 — and a 4xx the crawler alone gets, while the same URL answers a plain
+ * request normally, is a block, not a broken site. Calling it "error HTTP 471"
+ * hid the block behind an outage label. Server errors stay errors: a 5xx means
+ * something failed, and a 404 for both sides means the page really is missing.
+ */
+export function isCrawlerSpecificRefusal(botStatus: number | null, baselineStatus: number | null): boolean {
+  if (botStatus === null) return false;
+  if (isRefusal(botStatus)) return true;
+  return botStatus >= 400 && botStatus < 500 && baselineStatus !== null && baselineStatus < 400;
+}
+
+/**
  * Name the bot-management product that answered, from evidence only that product
  * leaves behind. `null` means no signature was recognised — never "there is no
  * edge in front of the origin", which we cannot tell from here.
