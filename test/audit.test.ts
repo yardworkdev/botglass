@@ -49,6 +49,31 @@ test("robots.txt is reported per bot and disallowed paths are flagged", async ()
   assert.equal(wildcard.verdicts[0]?.verdict, "robots-blocked");
 });
 
+test("a page stripped for every non-browser client is ua-generic, not cloaking", async () => {
+  const report = await auditUrl(`${fixture.base}/ua-generic`, BOTS, options);
+  assert.equal(report.baseline.wordCount > 100, true);
+  assert.ok(report.control, "the control request ran");
+  assert.equal(report.verdicts.length, 8);
+  for (const verdict of report.verdicts) {
+    assert.equal(verdict.verdict, "ua-generic", `${verdict.bot}: ${verdict.reason}`);
+    assert.match(verdict.reason, /plain curl request/);
+    assert.match(verdict.reason, new RegExp(String(report.baseline.wordCount)));
+  }
+  // The same measurement has to say out loud that the rule is not about the crawler.
+  assert.ok(
+    report.findings.some((f) => /not about these crawlers/.test(f.message)),
+    report.findings.map((f) => f.message).join("\n"),
+  );
+  assert.match(report.advice.join(" "), /stripped page every non-browser client receives/);
+});
+
+test("a site that only strips the page for one crawler is still cloaked", async () => {
+  const report = await auditUrl(`${fixture.base}/cloaked`, one("GPTBot"), options);
+  const verdict = report.verdicts[0];
+  assert.equal(verdict?.verdict, "cloaked", "curl gets the article, so this is a per-crawler difference");
+  assert.doesNotMatch(verdict?.reason ?? "", /plain curl request/);
+});
+
 test("a bot-only 403 is ua-blocked, not a broken page", async () => {
   const report = await auditUrl(`${fixture.base}/blocked`, one("ClaudeBot"), options);
   assert.equal(report.httpStatus, 200);

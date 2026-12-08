@@ -77,6 +77,22 @@ export const BOTS: BotIdentity[] = [
   },
 ];
 
+/**
+ * The control client: a request that no bot-management product has a rule for,
+ * so a difference between it and a crawler is about the crawler, and a
+ * difference between it and a browser is about clients that are not browsers.
+ * Measured 8 Dec 2026 on bing.com: GPTBot, curl, python-requests and wget all
+ * receive byte-identical text (35 words) while a Chrome user agent gets 77 —
+ * without this request the tool reported that as per-crawler cloaking.
+ */
+export const CONTROL: BotIdentity = {
+  name: "plain-curl",
+  userAgent: "curl/8.5.0",
+  robotsToken: "",
+  owner: "a plain HTTP client with no bot rule against it",
+  docs: "",
+};
+
 /** The plain-browser fetch used as the humans see it baseline. */
 export const BASELINE: BotIdentity = {
   name: "baseline",

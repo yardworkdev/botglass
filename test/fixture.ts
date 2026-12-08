@@ -26,6 +26,16 @@ would read in a normal browser. Words like sale, voucher and bargain appear repe
 here, while the browser version contains none of them at all. A comparison of the two
 texts should come out far below the similarity threshold used for the cloaking verdict.`;
 
+/**
+ * What bing.com actually serves: the page minus everything that was built for a
+ * browser. The navigation words are all a machine reader receives, and every
+ * client that is not a browser receives exactly this — GPTBot, curl,
+ * python-requests and wget compared byte-for-byte on 8 Dec 2026.
+ */
+const STRIPPED_FOR_CLIENTS = `Search Images Videos Shopping Maps News Translate Weather Settings Sign in
+Microsoft 365 Outlook Word Excel PowerPoint OneNote Sway OneDrive Calendar People MSN Online Games
+Privacy Terms Help Feedback Advertising Business About Microsoft English`;
+
 /** The shape a Cloudflare bot-management challenge answers with, header included. */
 const CHALLENGE = `<!doctype html><html lang="en-US"><head><title>Just a moment...</title><meta http-equiv="refresh" content="360"></head>
 <body><div class="cf-browser-verification"><h1>Just a moment...</h1><noscript>You need to enable JavaScript to continue.</noscript></div>
@@ -147,6 +157,15 @@ export async function startFixture(): Promise<Fixture> {
       // The same refusal with no edge signature at all: still a refusal, not an outage.
       case "/refused":
         return send(403, page("Access denied", "<p>You have been blocked.</p>"));
+      // Built for browsers, stripped for everything else. The rule is the
+      // client, not the crawler: curl and every bot get the same 30-odd words.
+      case "/ua-generic":
+        if (/Chrome\//.test(ua)) return send(200, page("Server-rendered article", paragraphs(ARTICLE)));
+        // bing.com serves one crawler 37 words and the rest 35: same shell, one
+        // repeated nav word. That must not read as a per-crawler difference.
+        return /meta-externalagent/i.test(ua)
+          ? send(200, page("Search the site", paragraphs(`${STRIPPED_FOR_CLIENTS} Outlook`)))
+          : send(200, page("Search the site", paragraphs(STRIPPED_FOR_CLIENTS)));
       // A silent bot wall: HTTP 200 with a challenge page for crawlers while a
       // browser gets the article. Some WAFs answer 200 instead of 403, and a
       // report that calls this "ok" is the worst thing this tool can do.

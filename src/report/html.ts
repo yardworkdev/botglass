@@ -22,6 +22,10 @@ const VERDICT_COPY: Record<Verdict, { label: string; hint: string }> = {
     label: "js-dependent",
     hint: "content needs JavaScript, which this crawler does not run",
   },
+  "ua-generic": {
+    label: "ua-generic",
+    hint: "the same stripped page every non-browser client gets",
+  },
   cloaked: { label: "cloaked", hint: "different text than a browser gets" },
   "robots-blocked": { label: "robots-blocked", hint: "robots.txt asks it to stay away" },
   "ua-blocked": { label: "ua-blocked", hint: "server refuses the bot user agent" },

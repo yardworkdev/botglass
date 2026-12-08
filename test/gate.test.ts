@@ -31,6 +31,7 @@ function page(url: string, verdicts: Array<[string, Verdict]>, jsRatio: number |
     robotsUrl: "https://example.com/robots.txt",
     robotsStatus: 200,
     baseline: bot("baseline", "ok"),
+    control: null,
     bots: verdicts.map(([name]) => bot(name, "ok")),
     render: jsRatio === null ? null : { ok: true, error: null, text: "", wordCount: 10, title: "" },
     jsOnly:

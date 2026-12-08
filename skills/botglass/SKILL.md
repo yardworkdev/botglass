@@ -17,7 +17,7 @@ Node 20 or newer and Git. Nothing to install first; npm fetches the source and c
 so the first run takes half a minute.
 
 ```bash
-npx -y github:yardworkdev/botglass#v0.4.8 https://example.com --compact
+npx -y github:yardworkdev/botglass#v0.4.9 https://example.com --compact
 ```
 
 Add `--render` to measure JavaScript dependence instead of estimating it. That needs
@@ -29,9 +29,9 @@ already there.
 Other forms that matter:
 
 ```bash
-npx -y github:yardworkdev/botglass#v0.4.8 <url> --render --samples   # name the missing sentences
-npx -y github:yardworkdev/botglass#v0.4.8 --sitemap <url> --max-pages 50 --compact
-npx -y github:yardworkdev/botglass#v0.4.8 <url> --render --image card.png   # 1200x630 PNG
+npx -y github:yardworkdev/botglass#v0.4.9 <url> --render --samples   # name the missing sentences
+npx -y github:yardworkdev/botglass#v0.4.9 --sitemap <url> --max-pages 50 --compact
+npx -y github:yardworkdev/botglass#v0.4.9 <url> --render --image card.png   # 1200x630 PNG
 ```
 
 Exit code stays 0 unless you ask for a gate: `--fail-on js-dependent,ua-blocked,error`
@@ -54,9 +54,9 @@ Report the number, not just the verdict: "GPTBot received 3 words where a browse
 ## The second run is the proof
 
 ```bash
-npx -y github:yardworkdev/botglass#v0.4.8 <url> --render --baseline .botglass.json
+npx -y github:yardworkdev/botglass#v0.4.9 <url> --render --baseline .botglass.json
 # fix, deploy
-npx -y github:yardworkdev/botglass#v0.4.8 <url> --render --baseline .botglass.json
+npx -y github:yardworkdev/botglass#v0.4.9 <url> --render --baseline .botglass.json
 ```
 
 The second run prints what changed per crawler and word count. The baseline holds verdicts

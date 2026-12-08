@@ -6,7 +6,7 @@
  * each rule without a network.
  */
 
-import { BASELINE, type BotIdentity } from "./bots.js";
+import { BASELINE, CONTROL, type BotIdentity } from "./bots.js";
 import { extractPage, looksLikeSpaShell } from "./html.js";
 import { fetchAs, isCrawlerSpecificRefusal, isRefusal, originOf, sleep } from "./fetch.js";
 import { isAllowed, parseRobots, pathWithQueryOf, type RobotsGroup } from "./robots.js";
@@ -98,6 +98,12 @@ export function robotsVerdict(robots: RobotsCache, url: string, token: string): 
 export interface VerdictInput {
   bot: BotResult;
   baseline: BotResult;
+  /**
+   * The same URL fetched as a client no bot rule names (curl). Used to tell a
+   * rule about this crawler from a rule about every client that is not a
+   * browser. Null when the control request failed.
+   */
+  control?: BotResult | null;
   jsOnly: JsOnlyReport | null;
   /** True when the raw HTML looks like an application shell (near-empty body plus a root node). */
   spaShell: boolean;
@@ -109,6 +115,7 @@ export interface VerdictInput {
  */
 export function decideVerdict(input: VerdictInput): BotVerdict {
   const { bot, baseline, jsOnly } = input;
+  const control = input.control ?? null;
   const name = bot.bot;
 
   if (bot.error !== null || bot.status === null) {
@@ -179,6 +186,33 @@ export function decideVerdict(input: VerdictInput): BotVerdict {
   //    392 words was called `ok`, because the old rule only looked at pages of
   //    30 words or more on the crawler's side. A silent bot wall is exactly
   //    this shape, so it must be reported, not excused.
+  // A page built for browsers and stripped for everything else says nothing
+  // about how the site treats *this* crawler. Measured 8 Dec 2026 on bing.com:
+  // GPTBot, curl, python-requests and wget receive byte-identical text (35
+  // words) and a Chrome user agent gets 77, which the similarity rule below
+  // reported as per-crawler cloaking. The control request is the difference
+  // between "the site targets this bot" and "the site targets every client
+  // that does not announce itself as a browser".
+  const controlStub =
+    control !== null &&
+    control.error === null &&
+    control.status !== null &&
+    control.status < 400 &&
+    control.wordCount > 0 &&
+    control.wordCount < baseline.wordCount * 0.9;
+  // Short pages make shingle similarity noisy: bing.com serves one crawler 37
+  // words and the others 35, with the same navigation and one word repeated, and
+  // a similarity floor alone called that one crawler "cloaked" (23% similar).
+  // So the same short page also counts as the same page when the two word counts
+  // are within a handful of words of each other.
+  const countsMatch = control !== null && Math.abs(bot.wordCount - control.wordCount) <= Math.max(5, Math.round(control.wordCount * 0.15));
+  const receiptIsTheClientNotTheCrawler =
+    controlStub &&
+    control !== null &&
+    bot.wordCount > 0 &&
+    bot.wordCount < baseline.wordCount * 0.9 &&
+    (similarity(bot.text, control!.text) >= 0.8 || countsMatch);
+
   const similarButDifferent =
     bot.similarityToBaseline !== null &&
     bot.similarityToBaseline < 0.5 &&
@@ -190,6 +224,15 @@ export function decideVerdict(input: VerdictInput): BotVerdict {
     baseline.status < 400 &&
     baseline.wordCount >= 100 &&
     bot.wordCount < baseline.wordCount * 0.2;
+  if (receiptIsTheClientNotTheCrawler) {
+    return {
+      bot: name,
+      verdict: "ua-generic",
+      reason: `${bot.wordCount} words to the crawler and ${control!.wordCount} to a plain curl request, against ${baseline.wordCount} to a browser — the same stripped page goes to every client that is not a browser`,
+      confidence: "measured",
+    };
+  }
+
   if (similarButDifferent || aStubAgainstRealContent) {
     const edge = bot.mitigation === null ? "" : ` (${bot.mitigation})`;
     return {
@@ -254,6 +297,7 @@ export function collectFindings(
   spaShell = false,
   robots: RobotsCache | null = null,
   results: BotResult[] = [],
+  control: BotResult | null = null,
 ): Finding[] {
   /** The bot-management product that answered these bots, if one left a trace. */
   const edgeOf = (names: string[]): string | null =>
@@ -319,6 +363,14 @@ export function collectFindings(
           "Googlebot is the exception: it renders JavaScript before indexing, so its row is a lower bound for Google. GPTBot, ClaudeBot, PerplexityBot and the other AI fetchers stop at the raw HTML.",
       });
     }
+  }
+
+  const generic = byVerdict.get("ua-generic");
+  if (generic && generic.length > 0 && control) {
+    findings.push({
+      level: "warn",
+      message: `${generic.join(", ")} ${generic.length === 1 ? "receives" : "receive"} ${control.wordCount} words, the same page a plain curl request gets, while a browser gets ${baseline.wordCount}. The rule in front of the site is about clients that are not browsers, not about these crawlers.`,
+    });
   }
 
   const cloaked = byVerdict.get("cloaked");
@@ -437,6 +489,18 @@ export async function auditUrl(
   });
   const baseline = toBotResult(BASELINE, baselineOutcome, robotsForAll, null);
   const baselineText = baseline.text.length > 0 ? baseline.text : null;
+
+  // One request as a client no bot rule names, so a thin page can be attributed
+  // to the crawler or to "not a browser" instead of guessed.
+  await sleep(options.delayMs);
+  const controlOutcome = await fetchAs(url, CONTROL.userAgent, {
+    timeoutMs: options.timeoutMs,
+    maxBodyBytes: options.maxBodyBytes,
+  });
+  const control =
+    controlOutcome.status === null || controlOutcome.status >= 300
+      ? null
+      : toBotResult(CONTROL, controlOutcome, robotsForAll, baselineText);
   const shellCheck = looksLikeSpaShell(baselineOutcome.body, baseline.wordCount);
 
   const results: BotResult[] = [];
@@ -474,8 +538,8 @@ export async function auditUrl(
   // be a measured-sounding answer to a question nobody measured.
   const spaShell = shellCheck.shell && jsOnly === null;
 
-  const verdicts = results.map((bot) => decideVerdict({ bot, baseline, jsOnly, spaShell }));
-  const findings = collectFindings(baseline, verdicts, jsOnly, renderError, spaShell, robots, results);
+  const verdicts = results.map((bot) => decideVerdict({ bot, baseline, control, jsOnly, spaShell }));
+  const findings = collectFindings(baseline, verdicts, jsOnly, renderError, spaShell, robots, results, control);
   const usage = resolveUsage(robots.groups, pathWithQueryOf(url), BASELINE.robotsToken);
 
   const page = {
@@ -485,6 +549,7 @@ export async function auditUrl(
     robotsUrl: robots.url,
     robotsStatus: robots.status,
     baseline,
+    control,
     bots: results,
     render,
     jsOnly,

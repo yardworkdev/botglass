@@ -15,10 +15,11 @@ export const COMPACT_SCHEMA_VERSION = 1;
 export const VERDICT_SEVERITY: Record<Verdict, number> = {
   ok: 0,
   "js-dependent": 1,
-  "robots-blocked": 2,
-  cloaked: 3,
-  "ua-blocked": 4,
-  error: 5,
+  "ua-generic": 2,
+  "robots-blocked": 3,
+  cloaked: 4,
+  "ua-blocked": 5,
+  error: 6,
 };
 
 /** The most serious verdict on a page, or `ok` when every bot is fine. */
