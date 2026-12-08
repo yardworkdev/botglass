@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.4.9 — 2026-12-08
+
+- **A page stripped for every bot is no longer reported as cloaking aimed at one crawler.** bing.com
+  measured today: seven crawler identities receive **35 words**, and `curl`, `python-requests` and
+  `wget` receive **byte-identical text** (similarity 1.000), while a Chrome user agent gets 77. 0.4.8
+  printed `cloaked — text only 37% similar to the browser version` for seven of them, which tells a
+  site owner that bing targets AI crawlers; it does not, it strips the page for anything that is not
+  a browser. Every audit now also fetches the URL as `curl/8.5.0`, a client no bot rule names. When
+  the crawler receives the control's page (same text, or word counts within a handful of words), the
+  verdict is the new **`ua-generic`**, the reason names both word counts, the finding says the rule
+  is about clients rather than crawlers, and the advice is to serve the text to all clients instead
+  of chasing a WAF rule that does not exist.
+- **google.com moves for the same reason**, and it was the 0.4.7 headline: GPTBot and ClaudeBot get
+  21 words, `curl` gets 24, a Chrome user agent gets 402 — three different stubs, so 0.4.7's
+  `cloaked (21 vs 392)` named the right symptom with the wrong cause. It now reads `ua-generic`.
+- The distinction is pinned by fixtures in both directions: a page stripped for every non-browser
+  client (including one crawler that gets two words more, as bing.com does) is `ua-generic` for all
+  eight; a page stripped for GPTBot alone, while `curl` gets the article, stays `cloaked`; and a
+  live check keeps `wikipedia.org` → ClaudeBot **403 vs 200 for curl** as `ua-blocked`, because there
+  the refusal really is aimed at the crawler. 212 tests, 210 pass, 2 skipped (Playwright-gated).
+- Cost: one extra request per page, made after the baseline and before the crawlers.
+
 ## 0.4.8 — 2026-12-08
 
 - **A refusal is not an outage, whatever code the site picked.** Refusals were recognised only from

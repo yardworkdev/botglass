@@ -11,6 +11,7 @@ import type { UsageDecision } from "./aipref.js";
 export type Verdict =
   | "ok"
   | "js-dependent"
+  | "ua-generic"
   | "cloaked"
   | "robots-blocked"
   | "ua-blocked"
@@ -19,6 +20,7 @@ export type Verdict =
 export const VERDICTS: Verdict[] = [
   "ok",
   "js-dependent",
+  "ua-generic",
   "cloaked",
   "robots-blocked",
   "ua-blocked",
@@ -120,6 +122,12 @@ export interface PageReport {
   robotsUrl: string;
   robotsStatus: number | null;
   baseline: BotResult;
+  /**
+   * The same URL fetched with a user agent no bot rule names (curl). Null when
+   * that request failed, in which case every verdict falls back to comparing
+   * the crawler with the browser only.
+   */
+  control: BotResult | null;
   bots: BotResult[];
   render: RenderResult | null;
   jsOnly: JsOnlyReport | null;
@@ -180,6 +188,7 @@ export function emptyCounts(): Record<Verdict, number> {
   return {
     ok: 0,
     "js-dependent": 0,
+    "ua-generic": 0,
     cloaked: 0,
     "robots-blocked": 0,
     "ua-blocked": 0,

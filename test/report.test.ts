@@ -24,6 +24,7 @@ function report() {
     httpStatus: 200,
     robotsUrl: "https://example.com/robots.txt",
     robotsStatus: 200,
+    control: null,
     baseline: {
       bot: "baseline",
       status: 200,

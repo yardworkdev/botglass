@@ -159,6 +159,12 @@ export function adviceForPage(page: PageReport): string[] {
       `${listBots(blocked)} ${blocked.length === 1 ? "was" : "were"} refused${code}${edge ? ` by ${edge}` : ""}; check WAF/CDN bot rules, user-agent filtering and rate limits in front of the origin.`,
     );
   }
+  const generic = groups.get("ua-generic");
+  if (generic) {
+    out.push(
+      `${listBots(generic)} ${generic.length === 1 ? "gets" : "get"} the stripped page every non-browser client receives; serve the page text in the HTML for all clients, not only for requests that look like a browser.`,
+    );
+  }
   const cloaked = groups.get("cloaked");
   if (cloaked) {
     out.push(
