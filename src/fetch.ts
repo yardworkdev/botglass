@@ -40,6 +40,14 @@ export function isCrawlerSpecificRefusal(botStatus: number | null, baselineStatu
  * edge in front of the origin", which we cannot tell from here.
  */
 export function edgeMitigation(headers: Record<string, string>, body: string): string | null {
+  // AWS WAF answers a client it wants to challenge with HTTP 202 and no body at
+  // all, naming itself in a header. Measured 9 Dec 2026 on amazon.de: GPTBot got
+  // "202, 0 bytes, x-amzn-waf-action: challenge" while the same URL answered a
+  // plain curl request with 2.7 MB. Nothing in the body to recognise, so this
+  // has to be read from the header or the biggest CDN's challenge is invisible.
+  const wafAction = headers["x-amzn-waf-action"];
+  if (wafAction === "challenge") return "AWS WAF challenge";
+  if (wafAction === "captcha") return "AWS WAF captcha";
   const cloudflareMarker = /__cf_chl|cf-chl-|cf-browser-verification|Just a moment/.test(body);
   if (headers["cf-mitigated"] !== undefined || (isCloudflare(headers) && cloudflareMarker)) {
     return "Cloudflare challenge";
@@ -68,6 +76,24 @@ export function edgeMitigation(headers: Record<string, string>, body: string): s
   return null;
 }
 
+/**
+ * Products whose answer means "prove that you are a browser" rather than "go
+ * away". The difference decides the advice: a challenge is a rule at the edge
+ * about JavaScript-capable clients, a denial is the site refusing the client.
+ */
+const CHALLENGE_MITIGATIONS = new Set([
+  "Cloudflare challenge",
+  "Vercel challenge",
+  "DataDome challenge",
+  "HUMAN challenge",
+  "AWS WAF challenge",
+  "AWS WAF captcha",
+]);
+
+export function isChallengeMitigation(name: string | null): boolean {
+  return name !== null && CHALLENGE_MITIGATIONS.has(name);
+}
+
 function isCloudflare(headers: Record<string, string>): boolean {
   return /cloudflare/i.test(headers["server"] ?? "");
 }
@@ -94,7 +120,7 @@ export interface FetchOutcome {
 }
 
 /** The handful of response headers that change how a result should be read. */
-const HEADER_NAMES = ["server", "cf-mitigated", "x-vercel-mitigated", "x-datadome-cld"];
+const HEADER_NAMES = ["server", "cf-mitigated", "x-vercel-mitigated", "x-datadome-cld", "x-amzn-waf-action"];
 
 function pickHeaders(response: Response): Record<string, string> {
   const out: Record<string, string> = {};

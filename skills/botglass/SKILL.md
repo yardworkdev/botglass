@@ -17,7 +17,7 @@ Node 20 or newer and Git. Nothing to install first; npm fetches the source and c
 so the first run takes half a minute.
 
 ```bash
-npx -y github:yardworkdev/botglass#v0.4.10 https://example.com --compact
+npx -y github:yardworkdev/botglass#v0.4.11 https://example.com --compact
 ```
 
 Add `--render` to measure JavaScript dependence instead of estimating it. That needs
@@ -29,9 +29,9 @@ already there.
 Other forms that matter:
 
 ```bash
-npx -y github:yardworkdev/botglass#v0.4.10 <url> --render --samples   # name the missing sentences
-npx -y github:yardworkdev/botglass#v0.4.10 --sitemap <url> --max-pages 50 --compact
-npx -y github:yardworkdev/botglass#v0.4.10 <url> --render --image card.png   # 1200x630 PNG
+npx -y github:yardworkdev/botglass#v0.4.11 <url> --render --samples   # name the missing sentences
+npx -y github:yardworkdev/botglass#v0.4.11 --sitemap <url> --max-pages 50 --compact
+npx -y github:yardworkdev/botglass#v0.4.11 <url> --render --image card.png   # 1200x630 PNG
 ```
 
 Exit code stays 0 unless you ask for a gate: `--fail-on js-dependent,ua-generic,ua-blocked,error`
@@ -48,6 +48,7 @@ with an ordinary script is not read as a block aimed at that crawler.
 | `js-dependent` | content only appears after JavaScript (measured with `--render`, heuristic without) |
 | `ua-generic` | the page is stripped for every client that is not a browser, so this crawler is not being singled out: a plain `curl` request gets the same short page while a browser gets substantially more |
 | `cloaked` | the crawler gets different or far less text than a browser *and* a plain `curl` request gets the full page — a difference made per crawler |
+| `challenged` | the edge served a challenge page instead of the content (AWS WAF, Cloudflare, Vercel, DataDome, HUMAN): the request never reached the site, and passing the challenge needs JavaScript, which no crawler runs |
 | `robots-blocked` | robots.txt forbids this crawler on this path (RFC 9309: longest match, `Allow` wins ties) |
 | `ua-blocked` | the server refuses this crawler while a plain request gets the page: 401/403/406/429/451, and any other 4xx only the crawler receives (spiegel.de answers 471, x.com 402) |
 | `error` | nothing to judge: the page failed for a browser too, or the edge refused everyone |
@@ -63,9 +64,9 @@ Report the number, not just the verdict: "GPTBot received 3 words where a browse
 ## The second run is the proof
 
 ```bash
-npx -y github:yardworkdev/botglass#v0.4.10 <url> --render --baseline .botglass.json
+npx -y github:yardworkdev/botglass#v0.4.11 <url> --render --baseline .botglass.json
 # fix, deploy
-npx -y github:yardworkdev/botglass#v0.4.10 <url> --render --baseline .botglass.json
+npx -y github:yardworkdev/botglass#v0.4.11 <url> --render --baseline .botglass.json
 ```
 
 The second run prints what changed per crawler and word count. The baseline holds verdicts

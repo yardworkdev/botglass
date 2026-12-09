@@ -1,6 +1,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { describeFetchError, edgeMitigation, fetchAs, isRefusal, toFetchableUrl } from "../src/fetch.js";
+import {
+  describeFetchError,
+  edgeMitigation,
+  fetchAs,
+  isChallengeMitigation,
+  isRefusal,
+  toFetchableUrl,
+} from "../src/fetch.js";
 import { startFixture } from "./fixture.js";
 
 /**
@@ -76,6 +83,29 @@ test("a HUMAN captcha shell is named even behind another CDN", () => {
 
 test("a DataDome interstitial is named", () => {
   assert.equal(edgeMitigation({ "x-datadome-cld": "submit" }, "<p>blocked</p>"), "DataDome challenge");
+});
+
+/**
+ * AWS WAF writes nothing in the body — its challenge is a header and an empty
+ * response — so a detector that reads only the body misses the largest CDN.
+ */
+test("AWS WAF is named from its header, because its challenge body is empty", () => {
+  assert.equal(
+    edgeMitigation({ server: "CloudFront", "x-amzn-waf-action": "challenge" }, ""),
+    "AWS WAF challenge",
+  );
+  assert.equal(
+    edgeMitigation({ server: "CloudFront", "x-amzn-waf-action": "captcha" }, ""),
+    "AWS WAF captcha",
+  );
+  assert.equal(edgeMitigation({ server: "CloudFront" }, ""), null, "no signature, no product name");
+});
+
+test("a challenge is classified apart from a denial, because the fixes differ", () => {
+  assert.equal(isChallengeMitigation("AWS WAF challenge"), true);
+  assert.equal(isChallengeMitigation("Cloudflare challenge"), true);
+  assert.equal(isChallengeMitigation("Akamai denial"), false);
+  assert.equal(isChallengeMitigation(null), false);
 });
 
 test("403 and 429 are refusals, 500 and 404 are not", () => {

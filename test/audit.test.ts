@@ -126,18 +126,18 @@ test("a page that fails for browsers too is an error, not a bot problem", async 
  * broken there, and the advice sent people off to check their certificates.
  * Seen live on medium.com, wsj.com and bloomberg.com on 2026-11-27.
  */
-test("an edge that refuses crawler and browser alike is named as a refusal", async () => {
+test("an edge that challenges crawler and browser alike is challenged, not ok", async () => {
   const report = await auditUrl(`${fixture.base}/challenge`, one("GPTBot"), options);
   const verdict = report.verdicts[0];
-  assert.equal(verdict?.verdict, "error", "the page was never delivered, so there is no content verdict");
+  assert.equal(verdict?.verdict, "challenged", "a challenge page is the gate, not the content");
   assert.equal(verdict?.confidence, "measured");
+  assert.match(verdict?.reason ?? "", /Cloudflare challenge/);
   assert.match(verdict?.reason ?? "", /HTTP 403/);
-  assert.match(verdict?.reason ?? "", /plain request/);
   assert.doesNotMatch(verdict?.reason ?? "", /the URL itself fails/);
 
   const text = report.advice.join(" ");
-  assert.match(text, /bot rules/i);
   assert.match(text, /Cloudflare challenge/i);
+  assert.match(text, /verified-bot rule/i, "the fix is an edge rule, not a rewrite");
   assert.doesNotMatch(text, /TLS/, "a 403 challenge is not a transport failure");
   assert.doesNotMatch(text, /reachability/);
 });
@@ -301,18 +301,56 @@ test("verdict priority: robots before http status", () => {
   );
 });
 
-test("a 200 challenge page served only to crawlers is cloaked, not ok", async () => {
+test("a challenge page served only to crawlers is challenged, not cloaked", async () => {
   const report = await auditUrl(`${fixture.base}/softblock`, one("GPTBot"), options);
   assert.equal(report.baseline.status, 200);
   assert.equal(report.baseline.wordCount > 100, true, "the browser gets a real page");
   const verdict = report.verdicts[0];
-  assert.equal(verdict?.verdict, "cloaked", verdict?.reason);
-  assert.equal(verdict?.confidence, "measured", "a word count against a real page is a fact");
-  assert.match(verdict?.reason ?? "", /words for the crawler/);
+  assert.equal(verdict?.verdict, "challenged", verdict?.reason);
+  assert.equal(verdict?.confidence, "measured", "the product named itself in a header");
   assert.match(verdict?.reason ?? "", /Cloudflare challenge/, "the product that answered is named");
+  assert.match(verdict?.reason ?? "", /not your content/);
   assert.ok(
-    report.findings.some((f) => /^GPTBot receives materially different text/.test(f.message)),
-    "one crawler takes a singular verb",
+    report.findings.some((f) => /^GPTBot met Cloudflare challenge instead of the page/.test(f.message)),
+    "the finding says what happened and who did it",
+  );
+});
+
+test("an AWS WAF challenge is its own verdict, never ok", async () => {
+  const report = await auditUrl(`${fixture.base}/waf-challenge`, BOTS, options);
+  assert.equal(report.verdicts.length, 8);
+  for (const verdict of report.verdicts) {
+    assert.equal(verdict.verdict, "challenged", `${verdict.bot}: ${verdict.reason}`);
+    assert.match(verdict.reason, /AWS WAF challenge/);
+    assert.match(verdict.reason, /no page text/);
+  }
+  assert.ok(
+    report.findings.some((f) => /A plain request met AWS WAF challenge too/.test(f.message)),
+    "the report says the page itself was behind the gate",
+  );
+  assert.doesNotMatch(
+    report.advice.join(" "),
+    /put the page's main copy in the server response/,
+    "a gated page's word count is not advice about scripts",
+  );
+});
+
+test("an empty body with no challenge signature is an error, not ok", async () => {
+  const report = await auditUrl(`${fixture.base}/empty`, one("GPTBot"), options);
+  assert.equal(report.baseline.wordCount, 0);
+  const verdict = report.verdicts[0];
+  assert.equal(verdict?.verdict, "error", verdict?.reason);
+  assert.match(verdict?.reason ?? "", /empty body/);
+  assert.doesNotMatch(report.advice.join(" "), /while a plain request loads the page/);
+});
+
+test("a challenge that clears by itself is reported as an unstable answer", async () => {
+  const report = await auditUrl(`${fixture.base}/flaky-challenge`, one("GPTBot"), options);
+  assert.equal(report.baseline.wordCount > 100, true, "the second request got the article");
+  assert.notEqual(report.verdicts[0]?.verdict, "challenged");
+  assert.ok(
+    report.findings.some((f) => /an identical second request got the page/.test(f.message)),
+    "the report says the site answers the same client differently",
   );
 });
 

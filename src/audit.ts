@@ -8,7 +8,7 @@
 
 import { BASELINE, CONTROL, type BotIdentity } from "./bots.js";
 import { extractPage, looksLikeSpaShell } from "./html.js";
-import { fetchAs, isCrawlerSpecificRefusal, isRefusal, originOf, sleep } from "./fetch.js";
+import { fetchAs, isChallengeMitigation, isCrawlerSpecificRefusal, isRefusal, originOf, sleep } from "./fetch.js";
 import { isAllowed, parseRobots, pathWithQueryOf, type RobotsGroup } from "./robots.js";
 import { resolveUsage } from "./aipref.js";
 import { jsOnlyReport, similarity } from "./diff.js";
@@ -23,6 +23,12 @@ import type {
   RobotsVerdict,
   Verdict,
 } from "./types.js";
+
+/**
+ * A challenge page is a gate, never an article. Anything up to fifty words of
+ * text inside a response a challenge product signed is the interstitial itself.
+ */
+const CHALLENGE_PAGE_WORDS = 50;
 
 export interface RobotsCache {
   available: boolean;
@@ -132,6 +138,36 @@ export function decideVerdict(input: VerdictInput): BotVerdict {
       bot: name,
       verdict: "robots-blocked",
       reason: `robots.txt ${bot.robots.rule ?? "rule"} disallows ${pathWithQueryOf(bot.finalUrl ?? "")}`,
+      confidence: "measured",
+    };
+  }
+
+  // A challenge is the edge asking this client to prove that it is a browser.
+  // The request never reached the origin, and answering takes JavaScript, which
+  // no crawler runs — so the row is the gate, not the content. Measured 9 Dec
+  // 2026 on amazon.de: AWS WAF answered GPTBot with HTTP 202 and no body while a
+  // plain curl request got 2.7 MB, and 0.4.10 called that row "ok —
+  // server-rendered content" because an empty page compares equal to an empty
+  // baseline.
+  if (isChallengeMitigation(bot.mitigation) && bot.wordCount < CHALLENGE_PAGE_WORDS) {
+    const words = bot.wordCount === 0 ? "no page text" : `${bot.wordCount} words`;
+    return {
+      bot: name,
+      verdict: "challenged",
+      reason: `${bot.mitigation} (HTTP ${bot.status}, ${words}): a challenge page, not your content — answering it needs JavaScript, and a crawler does not run any`,
+      confidence: "measured",
+    };
+  }
+
+  if (bot.status !== null && bot.status < 400 && bot.htmlBytes === 0) {
+    // No bytes at all is not a page, whatever the status says. AWS WAF answers
+    // 202 with an empty body, and a proxy error page can arrive empty too; both
+    // used to fall through to "ok" because every comparison rule needs text on
+    // both sides and an empty page compares equal to an empty baseline.
+    return {
+      bot: name,
+      verdict: "error",
+      reason: `HTTP ${bot.status} with an empty body: the server sent nothing to this client, so there is no page to measure`,
       confidence: "measured",
     };
   }
@@ -315,6 +351,13 @@ export function collectFindings(
       level: "error",
       message: `A browser cannot load this URL either (${baseline.error}). Fix that first.`,
     });
+  } else if (isChallengeMitigation(baseline.mitigation)) {
+    // The page a reader is supposed to audit is behind the challenge, so every
+    // row below is the gate rather than the site.
+    findings.push({
+      level: "error",
+      message: `A plain request met ${baseline.mitigation} too (HTTP ${baseline.status}, no page). Nothing below is a content verdict until a browser passes the challenge: this is a rule at the edge, and verified crawlers are normally exempted there by IP, not by user agent.`,
+    });
   } else if (baseline.status !== null && baseline.status >= 400) {
     const what = isRefusal(baseline.status)
       ? "The edge in front of your origin refused a plain request too"
@@ -373,6 +416,16 @@ export function collectFindings(
     });
   }
 
+  const challenged = byVerdict.get("challenged");
+  if (challenged && challenged.length > 0) {
+    const first = results.find((bot) => challenged.includes(bot.bot) && bot.mitigation !== null);
+    const product = first?.mitigation ?? "A challenge";
+    findings.push({
+      level: "warn",
+      message: `${challenged.join(", ")} met ${product} instead of the page. A challenge asks the client to run JavaScript and prove it is a browser; AI crawlers do not, so what they receive is the gate, not your content.`,
+    });
+  }
+
   const cloaked = byVerdict.get("cloaked");
   if (cloaked && cloaked.length > 0) {
     findings.push({
@@ -413,7 +466,12 @@ export function collectFindings(
     });
   }
 
-  if (baseline.error === null && baseline.wordCount === 0) {
+  if (
+    baseline.error === null &&
+    baseline.wordCount === 0 &&
+    !isChallengeMitigation(baseline.mitigation) &&
+    baseline.htmlBytes !== 0
+  ) {
     findings.push({
       level: "warn",
       message:
@@ -483,11 +541,38 @@ export async function auditUrl(
       };
   const robotsForAll = robotsVerdict(robots, url, "*");
 
-  const baselineOutcome = await fetchAs(url, BASELINE.userAgent, {
+  const baselineGate = (outcome: Awaited<ReturnType<typeof fetchAs>>): boolean =>
+    outcome.error === null &&
+    (isChallengeMitigation(outcome.mitigation) ||
+      (outcome.status !== null && outcome.status < 400 && outcome.bodyBytes === 0));
+
+  let baselineOutcome = await fetchAs(url, BASELINE.userAgent, {
     timeoutMs: options.timeoutMs,
     maxBodyBytes: options.maxBodyBytes,
   });
-  const baseline = toBotResult(BASELINE, baselineOutcome, robotsForAll, null);
+  let baseline = toBotResult(BASELINE, baselineOutcome, robotsForAll, null);
+  let gateNote: string | null = null;
+
+  // A challenge is a per-request decision at the edge, not a property of the
+  // site: measured on amazon.de on 9 Dec 2026, four of ten identical requests
+  // received the 2.7 MB page and six received "202, empty body, challenge".
+  // Asking once more costs one request and turns "nothing was measured" into
+  // "the answer changed between two identical requests", which is the truth a
+  // site owner needs.
+  if (baselineGate(baselineOutcome)) {
+    await sleep(Math.max(800, options.delayMs));
+    const second = await fetchAs(url, BASELINE.userAgent, {
+      timeoutMs: options.timeoutMs,
+      maxBodyBytes: options.maxBodyBytes,
+    });
+    const secondResult = toBotResult(BASELINE, second, robotsForAll, null);
+    if (!baselineGate(second) && secondResult.wordCount > baseline.wordCount) {
+      const first = baseline.mitigation ?? `HTTP ${baseline.status} with no body`;
+      gateNote = `The first request was answered with ${first}; an identical second request got the page (${secondResult.wordCount} words). This site's answer to the same client changes between requests, so one check is a sample, not its rule.`;
+      baselineOutcome = second;
+      baseline = secondResult;
+    }
+  }
   const baselineText = baseline.text.length > 0 ? baseline.text : null;
 
   // One request as a client no bot rule names, so a thin page can be attributed
@@ -540,6 +625,7 @@ export async function auditUrl(
 
   const verdicts = results.map((bot) => decideVerdict({ bot, baseline, control, jsOnly, spaShell }));
   const findings = collectFindings(baseline, verdicts, jsOnly, renderError, spaShell, robots, results, control);
+  if (gateNote !== null) findings.push({ level: "warn", message: gateNote });
   const usage = resolveUsage(robots.groups, pathWithQueryOf(url), BASELINE.robotsToken);
 
   const page = {

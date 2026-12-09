@@ -42,7 +42,7 @@ function run(p: PageReport): RunReport {
       maxJsOnly: null,
       bots: [],
     },
-    counts: { ok: 0, "js-dependent": 0, "ua-generic": 0, cloaked: 0, "robots-blocked": 0, "ua-blocked": 0, error: 0 },
+    counts: { ok: 0, "js-dependent": 0, "ua-generic": 0, cloaked: 0, challenged: 0, "robots-blocked": 0, "ua-blocked": 0, error: 0 },
     gate: { failed: false, reasons: [] },
     warnings: [],
   };

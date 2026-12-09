@@ -1,5 +1,37 @@
 # Changelog
 
+## 0.4.11 — 2026-12-09
+
+- **A challenge is its own verdict, and AWS WAF is recognised.** amazon.de answered GPTBot with
+  **HTTP 202, an empty body and `x-amzn-waf-action: challenge`**, while a plain `curl` request to the
+  same URL got **2.7 MB**; 0.4.10 printed `ok — server-rendered content, bot allowed` for that row,
+  because an empty page compares equal to an empty baseline and none of the comparison rules had
+  anything to compare. It also could not name AWS WAF at all: the product writes nothing in the body,
+  only a header, and the header list did not carry it. Both are fixed:
+  - `AWS WAF challenge` and `AWS WAF captcha` are recognised from `x-amzn-waf-action`, and every
+    challenge product (Cloudflare, Vercel, DataDome, HUMAN, AWS WAF) now has one rule: a response
+    carrying a challenge signature whose text is under 50 words is **`challenged`**, a new verdict
+    that says the edge served the gate rather than the content. A `200` Cloudflare interstitial that
+    used to read `cloaked` — as if the site were serving a different article on purpose — is
+    `challenged` too, because the difference is a gate, not a per-crawler choice.
+  - A 2xx with **zero bytes** is `error` ("the server sent nothing to this client"), not `ok`, even
+    when no product signed it.
+- **A challenge is sampled twice, because it clears by itself.** Measured on amazon.de the same
+  minute: 4 of 10 identical GPTBot requests received the 2.7 MB page, 4 a 2 KB gate, 2 the empty 202.
+  When the first request meets a gate, the audit asks once more (0.8 s later); if the second answer
+  is a page, that page becomes the baseline and a finding says the site answers the same client
+  differently — "one check is a sample, not its rule" — instead of reporting whichever answer came
+  first as the site's policy.
+- **Advice follows the verdict**: `challenged` rows get one line about the edge (allow the crawlers
+  you want with a verified-bot rule, or serve the page before the challenge applies), and a gated
+  page no longer produces "put the page's main copy in the server response" — that sentence measured
+  the gate's word count, not the article's.
+- **Verified:** fixtures for the AWS WAF shape, an unsigned empty body, and a challenge that clears on
+  the retry; the Cloudflare 403 and 200 challenge tests now expect `challenged`. 216 tests, 214 pass,
+  2 Playwright-gated. Re-audited the same 16 live sites before and after: 15 pages unchanged, one row
+  moved (nytimes.com Googlebot, an edge refusal with a challenge signature, `error` → `challenged`),
+  and amazon.de's Googlebot row no longer says `ok` over a body that was never served.
+
 ## 0.4.10 — 2026-12-09
 
 - **The two surfaces an agent reads now name every verdict.** 0.4.9 added `ua-generic`, and both

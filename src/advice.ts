@@ -6,7 +6,7 @@
  * act on this list, so it stays short and every line names a change.
  */
 
-import { isRefusal } from "./fetch.js";
+import { isChallengeMitigation, isRefusal } from "./fetch.js";
 import type { BotVerdict, PageReport, Verdict } from "./types.js";
 
 const THIN_PAGE_WORDS = 50;
@@ -75,9 +75,12 @@ function pageAdvice(page: PageReport, alreadyMentionsJs: boolean, alreadyMention
   const baselineWords = page.baseline.wordCount;
   // A fetch that failed measured nothing, and word count is not a content
   // finding: advice about moving copy out of a script is wrong when the page
-  // never arrived.
+  // never arrived. A challenge page is the same case — its word count measures
+  // the gate, not the article.
   if (
     page.baseline.error === null &&
+    !isChallengeMitigation(page.baseline.mitigation) &&
+    page.baseline.htmlBytes !== 0 &&
     page.httpStatus !== null &&
     page.httpStatus < 400 &&
     baselineWords < THIN_PAGE_WORDS
@@ -135,7 +138,9 @@ export function adviceForPage(page: PageReport): string[] {
       out.push(
         page.baseline.status !== null && page.baseline.status >= 400
           ? `The URL itself answers HTTP ${page.baseline.status} to a plain request; fix the page before judging crawler access.`
-          : `${collapseBots(answered)} ${answered.length === 1 ? "got" : "were given"} HTTP ${status} while a plain request loads the page; that is an error specific to these crawlers, most likely a rule at the edge rather than in the site.`,
+          : page.baseline.wordCount === 0 && page.baseline.htmlBytes === 0
+            ? `${collapseBots(answered)} ${answered.length === 1 ? "got" : "were given"} HTTP ${status}, and a plain request got no page either; find out what the edge in front of the origin is refusing before judging crawler access.`
+            : `${collapseBots(answered)} ${answered.length === 1 ? "got" : "were given"} HTTP ${status} while a plain request loads the page; that is an error specific to these crawlers, most likely a rule at the edge rather than in the site.`,
       );
     }
     if (unreachable.length > 0) {
@@ -157,6 +162,15 @@ export function adviceForPage(page: PageReport): string[] {
     const edge = page.bots.find((bot) => blocked.includes(bot.bot) && bot.mitigation !== null)?.mitigation ?? null;
     out.push(
       `${listBots(blocked)} ${blocked.length === 1 ? "was" : "were"} refused${code}${edge ? ` by ${edge}` : ""}; check WAF/CDN bot rules, user-agent filtering and rate limits in front of the origin.`,
+    );
+  }
+  const challenged = groups.get("challenged");
+  if (challenged) {
+    const edge =
+      page.bots.find((bot) => challenged.includes(bot.bot) && bot.mitigation !== null)?.mitigation ??
+      "a challenge";
+    out.push(
+      `${listBots(challenged)} met ${edge} instead of the page: no AI crawler solves a JavaScript challenge, so allow the crawlers you want at the edge (a verified-bot rule) or serve the page before any challenge rule applies.`,
     );
   }
   const generic = groups.get("ua-generic");

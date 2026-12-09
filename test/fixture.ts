@@ -106,11 +106,15 @@ export interface Fixture {
 
 export async function startFixture(): Promise<Fixture> {
   const hits: string[] = [];
+  /** How many times each path has been asked for, for routes whose answer moves. */
+  const counts = new Map<string, number>();
 
   const server: Server = createServer((req, res) => {
     const url = new URL(req.url ?? "/", "http://fixture.local");
     const ua = req.headers["user-agent"] ?? "";
     hits.push(`${url.pathname} ${ua.slice(0, 40)}`);
+    const nth = (counts.get(url.pathname) ?? 0) + 1;
+    counts.set(url.pathname, nth);
 
     const send = (status: number, body: string, type = "text/html; charset=utf-8") => {
       res.writeHead(status, { "content-type": type, "content-length": Buffer.byteLength(body) });
@@ -155,6 +159,34 @@ export async function startFixture(): Promise<Fixture> {
         });
         return res.end(CHALLENGE);
       // The same refusal with no edge signature at all: still a refusal, not an outage.
+      // AWS WAF's challenge, measured on amazon.de on 9 Dec 2026: HTTP 202, no
+      // body at all, and the product named only in a header. There is nothing in
+      // the body to recognise, so a checker that reads only the body calls this
+      // "an empty page" — and an empty page used to compare equal to an empty
+      // baseline and come out `ok`.
+      case "/waf-challenge":
+        res.writeHead(202, {
+          server: "CloudFront",
+          "x-amzn-waf-action": "challenge",
+          "content-type": "text/html; charset=UTF-8",
+          "content-length": "0",
+        });
+        return res.end();
+      // Nothing served, nothing named: an empty 2xx is not a page either.
+      case "/empty":
+        return send(202, "");
+      // A challenge that clears by itself. The first request is gated, the second
+      // (the audit's retry) gets the article, and every crawler after it does too.
+      case "/flaky-challenge":
+        if (nth === 1) {
+          res.writeHead(202, {
+            server: "CloudFront",
+            "x-amzn-waf-action": "challenge",
+            "content-length": "0",
+          });
+          return res.end();
+        }
+        return send(200, page("Server-rendered article", paragraphs(ARTICLE)));
       case "/refused":
         return send(403, page("Access denied", "<p>You have been blocked.</p>"));
       // Built for browsers, stripped for everything else. The rule is the

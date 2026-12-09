@@ -19,7 +19,8 @@ export const VERDICT_SEVERITY: Record<Verdict, number> = {
   "robots-blocked": 3,
   cloaked: 4,
   "ua-blocked": 5,
-  error: 6,
+  challenged: 6,
+  error: 7,
 };
 
 /** The most serious verdict on a page, or `ok` when every bot is fine. */
