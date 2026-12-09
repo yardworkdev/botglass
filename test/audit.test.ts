@@ -140,6 +140,12 @@ test("an edge that challenges crawler and browser alike is challenged, not ok", 
   assert.match(text, /verified-bot rule/i, "the fix is an edge rule, not a rewrite");
   assert.doesNotMatch(text, /TLS/, "a 403 challenge is not a transport failure");
   assert.doesNotMatch(text, /reachability/);
+  assert.doesNotMatch(text, /main copy in the server response/, "a gate's three words are not thin copy");
+  assert.equal(
+    report.findings.some((f) => /Thin pages are hard/.test(f.message)),
+    false,
+    "a challenge page is short by design, not a thin page",
+  );
 });
 
 test("a refusal with no edge signature is still a refusal, not an outage", async () => {

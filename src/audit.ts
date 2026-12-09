@@ -477,7 +477,9 @@ export function collectFindings(
       message:
         "The raw HTML has no readable text at all. Either the page is a JavaScript shell or it is not HTML.",
     });
-  } else if (baseline.wordCount > 0 && baseline.wordCount < 30) {
+  } else if (baseline.wordCount > 0 && baseline.wordCount < 30 && !isChallengeMitigation(baseline.mitigation)) {
+    // A challenge page is three or four words by design; calling that a thin
+    // page sends a site owner to rewrite copy that no crawler ever received.
     findings.push({
       level: "info",
       message: `Only ${baseline.wordCount} words of text in the raw HTML. Thin pages are hard for any crawler to make sense of.`,
