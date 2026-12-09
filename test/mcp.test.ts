@@ -8,6 +8,7 @@ import assert from "node:assert/strict";
 import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { startFixture, type Fixture } from "./fixture.js";
+import { VERDICTS } from "../src/types.js";
 
 const cli = fileURLToPath(new URL("../src/cli.js", import.meta.url));
 
@@ -108,6 +109,12 @@ test("initialize answers with a protocol version and tool capability", async () 
     assert.equal(result.protocolVersion, "2025-06-18");
     assert.deepEqual((result.serverInfo as { name: string }).name, "botglass");
     assert.ok((result.capabilities as { tools?: unknown }).tools);
+    // The instructions are the only description an agent reads before it calls a tool, so a
+    // verdict this tool can return must be named here or the agent meets an unknown word.
+    const instructions = String(result.instructions ?? "");
+    const unnamed = VERDICTS.filter((verdict) => !new RegExp(`\\b${verdict}\\b`).test(instructions));
+    assert.deepEqual(unnamed, [], "name every verdict in the initialize instructions");
+    assert.match(instructions, /ua-generic means/, "the two look-alike verdicts need their difference");
   } finally {
     client.close();
   }
