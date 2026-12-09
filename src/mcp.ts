@@ -202,8 +202,10 @@ export function handleRequest(request: JsonRpcRequest): Promise<unknown> | unkno
         serverInfo: { name: SERVER_NAME, version: VERSION },
         instructions:
           "Checks whether AI crawlers can read a page. Call audit_url for one page, " +
-          "audit_sitemap for a whole site. Verdicts: ok, js-dependent, cloaked, robots-blocked, " +
-          "ua-blocked, error; every page carries an advice list with the fix.",
+          "audit_sitemap for a whole site. Verdicts: ok, js-dependent, ua-generic, cloaked, " +
+          "robots-blocked, ua-blocked, error; every page carries an advice list with the fix. " +
+          "ua-generic means the page is stripped for every client that is not a browser, so " +
+          "serve the text to all clients; cloaked means the difference is made per crawler.",
       };
     }
     case "notifications/initialized":

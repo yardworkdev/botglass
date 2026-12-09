@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.4.10 — 2026-12-09
+
+- **The two surfaces an agent reads now name every verdict.** 0.4.9 added `ua-generic`, and both
+  agent-facing descriptions still listed the old six: the skill file (`skills/botglass/SKILL.md`,
+  installed with `npx skills add yardworkdev/botglass`) and the MCP server's `initialize`
+  instructions, which are the only words a client reads before calling a tool. An agent that
+  received `ua-generic` was told to hunt a per-crawler WAF rule that does not exist, and `cloaked`
+  was described as any crawler/browser difference instead of one made per crawler. Both now carry
+  all seven verdicts, the note that every audit also fetches as `curl/8.5.0`, and the sentence that
+  separates the two look-alike verdicts. No behaviour changed: the code reporting verdicts is
+  identical to 0.4.9.
+- **Two tests hold it.** `test/skill.test.ts` fails when a verdict in `VERDICTS` has no row in
+  SKILL.md (proved by deleting the `ua-generic` row: the suite fails with "add a row for every
+  verdict") and `test/mcp.test.ts::initialize` fails when the instructions omit one. 213 tests
+  (211 pass, 2 Playwright-gated).
+
 ## 0.4.9 — 2026-12-08
 
 - **A page stripped for every bot is no longer reported as cloaking aimed at one crawler.** bing.com

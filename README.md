@@ -19,10 +19,10 @@ crawl permission. HTTP response-header preferences are not measured; see the sco
 ## Install
 
 One command, no account and no registry: install the built package from this repository's
-v0.4.9 release. Node 20+ is the only requirement.
+v0.4.10 release. Node 20+ is the only requirement.
 
 ```bash
-npm install -g https://github.com/yardworkdev/botglass/releases/download/v0.4.9/botglass-0.4.9.tgz
+npm install -g https://github.com/yardworkdev/botglass/releases/download/v0.4.10/botglass-0.4.10.tgz
 botglass https://example.com
 ```
 
@@ -30,15 +30,15 @@ Or run it without installing anything (Git and Node 20+, because npm fetches the
 compiles TypeScript):
 
 ```bash
-npx -y github:yardworkdev/botglass#v0.4.9 https://example.com
+npx -y github:yardworkdev/botglass#v0.4.10 https://example.com
 ```
 
-Both run the same v0.4.9 code. The npm registry does not carry the package yet, so plain
+Both run the same v0.4.10 code. The npm registry does not carry the package yet, so plain
 `npm install -g botglass` and `npx botglass` fail today; this page switches to them once it does.
 The examples below use the `npx` form, which needs no install.
 
-**MCP clients that support MCP Bundles:** the same server also ships as `botglass-0.4.9.mcpb`
-([release asset](https://github.com/yardworkdev/botglass/releases/download/v0.4.9/botglass-0.4.9.mcpb))
+**MCP clients that support MCP Bundles:** the same server also ships as `botglass-0.4.10.mcpb`
+([release asset](https://github.com/yardworkdev/botglass/releases/download/v0.4.10/botglass-0.4.10.mcpb))
 and is listed in the official MCP registry as `io.github.rudibrdev/botglass`
 ([search](https://registry.modelcontextprotocol.io/?q=botglass)). It bundles the compiled
 server, so there is no npm or TypeScript step — only Node 20+ at runtime.
@@ -50,7 +50,7 @@ Two ways. As a shell command your agent runs:
 ```text
 Check whether AI crawlers can read our site. Run:
 
-  npx -y github:yardworkdev/botglass#v0.4.9 <URL> --render --compact
+  npx -y github:yardworkdev/botglass#v0.4.10 <URL> --render --compact
 
 Summarise the verdicts in two sentences and list the fixes it gives.
 After we deploy a fix, run the same command again with --baseline .botglass.json
@@ -58,7 +58,7 @@ and tell me exactly what changed since the previous run.
 ```
 
 Or as an MCP server, so the agent calls it as a tool. Add this to your MCP config
-(Claude Code: `claude mcp add botglass -- npx -y github:yardworkdev/botglass#v0.4.9 mcp`;
+(Claude Code: `claude mcp add botglass -- npx -y github:yardworkdev/botglass#v0.4.10 mcp`;
 Cursor and others: the same command in `.cursor/mcp.json` / `mcp.json`):
 
 ```json
@@ -66,7 +66,7 @@ Cursor and others: the same command in `.cursor/mcp.json` / `mcp.json`):
   "mcpServers": {
     "botglass": {
       "command": "npx",
-      "args": ["-y", "github:yardworkdev/botglass#v0.4.9", "mcp"]
+      "args": ["-y", "github:yardworkdev/botglass#v0.4.10", "mcp"]
     }
   }
 }
@@ -102,7 +102,7 @@ yardworkdev/botglass` also works. No account, no registry, no review.
 ## Quick start
 
 ```bash
-npx -y github:yardworkdev/botglass#v0.4.9 https://example.com
+npx -y github:yardworkdev/botglass#v0.4.10 https://example.com
 ```
 
 Requires Node 20 or newer, plus Git for this install form. For a reusable command without
@@ -117,7 +117,7 @@ node dist/src/cli.js https://example.com
 ```
 
 Wherever the rest of this page says `botglass`, read
-`npx -y github:yardworkdev/botglass#v0.4.9` (or `node dist/src/cli.js` in a clone) until the
+`npx -y github:yardworkdev/botglass#v0.4.10` (or `node dist/src/cli.js` in a clone) until the
 npm package exists.
 
 ## What it prints
@@ -126,7 +126,7 @@ Real output, from `botglass https://excalidraw.com https://nextjs.org --render` 
 nextjs.org rows are trimmed):
 
 ```
-botglass 0.4.9  2 page(s), 8 bots, render on
+botglass 0.4.10  2 page(s), 8 bots, render on
 
 https://excalidraw.com/
   HTTP 200, 3 words in raw HTML, 80 words rendered
@@ -281,7 +281,7 @@ and says `confidence: "heuristic"`.
 
 ```yaml
 - name: Crawler visibility gate
-  run: npx -y github:yardworkdev/botglass#v0.4.9 https://example.com --fail-on ua-blocked,error,cloaked
+  run: npx -y github:yardworkdev/botglass#v0.4.10 https://example.com --fail-on ua-blocked,error,cloaked
 ```
 
 Exit codes: `0` pass, `1` gate failed, `2` usage or runtime error. `--json` writes a
