@@ -13,6 +13,7 @@ export type Verdict =
   | "js-dependent"
   | "ua-generic"
   | "cloaked"
+  | "challenged"
   | "robots-blocked"
   | "ua-blocked"
   | "error";
@@ -22,6 +23,7 @@ export const VERDICTS: Verdict[] = [
   "js-dependent",
   "ua-generic",
   "cloaked",
+  "challenged",
   "robots-blocked",
   "ua-blocked",
   "error",
@@ -190,6 +192,7 @@ export function emptyCounts(): Record<Verdict, number> {
     "js-dependent": 0,
     "ua-generic": 0,
     cloaked: 0,
+    challenged: 0,
     "robots-blocked": 0,
     "ua-blocked": 0,
     error: 0,

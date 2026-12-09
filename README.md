@@ -19,10 +19,10 @@ crawl permission. HTTP response-header preferences are not measured; see the sco
 ## Install
 
 One command, no account and no registry: install the built package from this repository's
-v0.4.10 release. Node 20+ is the only requirement.
+v0.4.11 release. Node 20+ is the only requirement.
 
 ```bash
-npm install -g https://github.com/yardworkdev/botglass/releases/download/v0.4.10/botglass-0.4.10.tgz
+npm install -g https://github.com/yardworkdev/botglass/releases/download/v0.4.11/botglass-0.4.11.tgz
 botglass https://example.com
 ```
 
@@ -30,15 +30,15 @@ Or run it without installing anything (Git and Node 20+, because npm fetches the
 compiles TypeScript):
 
 ```bash
-npx -y github:yardworkdev/botglass#v0.4.10 https://example.com
+npx -y github:yardworkdev/botglass#v0.4.11 https://example.com
 ```
 
-Both run the same v0.4.10 code. The npm registry does not carry the package yet, so plain
+Both run the same v0.4.11 code. The npm registry does not carry the package yet, so plain
 `npm install -g botglass` and `npx botglass` fail today; this page switches to them once it does.
 The examples below use the `npx` form, which needs no install.
 
-**MCP clients that support MCP Bundles:** the same server also ships as `botglass-0.4.10.mcpb`
-([release asset](https://github.com/yardworkdev/botglass/releases/download/v0.4.10/botglass-0.4.10.mcpb))
+**MCP clients that support MCP Bundles:** the same server also ships as `botglass-0.4.11.mcpb`
+([release asset](https://github.com/yardworkdev/botglass/releases/download/v0.4.11/botglass-0.4.11.mcpb))
 and is listed in the official MCP registry as `io.github.rudibrdev/botglass`
 ([search](https://registry.modelcontextprotocol.io/?q=botglass)). It bundles the compiled
 server, so there is no npm or TypeScript step — only Node 20+ at runtime.
@@ -50,7 +50,7 @@ Two ways. As a shell command your agent runs:
 ```text
 Check whether AI crawlers can read our site. Run:
 
-  npx -y github:yardworkdev/botglass#v0.4.10 <URL> --render --compact
+  npx -y github:yardworkdev/botglass#v0.4.11 <URL> --render --compact
 
 Summarise the verdicts in two sentences and list the fixes it gives.
 After we deploy a fix, run the same command again with --baseline .botglass.json
@@ -58,7 +58,7 @@ and tell me exactly what changed since the previous run.
 ```
 
 Or as an MCP server, so the agent calls it as a tool. Add this to your MCP config
-(Claude Code: `claude mcp add botglass -- npx -y github:yardworkdev/botglass#v0.4.10 mcp`;
+(Claude Code: `claude mcp add botglass -- npx -y github:yardworkdev/botglass#v0.4.11 mcp`;
 Cursor and others: the same command in `.cursor/mcp.json` / `mcp.json`):
 
 ```json
@@ -66,7 +66,7 @@ Cursor and others: the same command in `.cursor/mcp.json` / `mcp.json`):
   "mcpServers": {
     "botglass": {
       "command": "npx",
-      "args": ["-y", "github:yardworkdev/botglass#v0.4.10", "mcp"]
+      "args": ["-y", "github:yardworkdev/botglass#v0.4.11", "mcp"]
     }
   }
 }
@@ -102,7 +102,7 @@ yardworkdev/botglass` also works. No account, no registry, no review.
 ## Quick start
 
 ```bash
-npx -y github:yardworkdev/botglass#v0.4.10 https://example.com
+npx -y github:yardworkdev/botglass#v0.4.11 https://example.com
 ```
 
 Requires Node 20 or newer, plus Git for this install form. For a reusable command without
@@ -117,7 +117,7 @@ node dist/src/cli.js https://example.com
 ```
 
 Wherever the rest of this page says `botglass`, read
-`npx -y github:yardworkdev/botglass#v0.4.10` (or `node dist/src/cli.js` in a clone) until the
+`npx -y github:yardworkdev/botglass#v0.4.11` (or `node dist/src/cli.js` in a clone) until the
 npm package exists.
 
 ## What it prints
@@ -126,7 +126,7 @@ Real output, from `botglass https://excalidraw.com https://nextjs.org --render` 
 nextjs.org rows are trimmed):
 
 ```
-botglass 0.4.10  2 page(s), 8 bots, render on
+botglass 0.4.11  2 page(s), 8 bots, render on
 
 https://excalidraw.com/
   HTTP 200, 3 words in raw HTML, 80 words rendered
@@ -157,6 +157,7 @@ The exit code stays 0 until you ask for a gate with `--fail-on` or `--max-js-onl
 | `js-dependent` | content arrives only after JavaScript | measured with `--render` (raw text under half of the rendered text, rendered page at least 50 words), otherwise a labelled heuristic (near-empty body plus an app mount node) |
 | `ua-generic` | the page is stripped for every client that is not a browser, so this crawler is not being singled out | a plain `curl` request receives the same short page (same text, or word counts within a few words of each other) while a browser gets materially more — the rule in front of the site is about clients, not about this crawler |
 | `cloaked` | the crawler gets different or far less text than a browser, and not because it is a bot | 5-word-shingle Jaccard similarity below 0.5 with at least 30 words on both sides, or a browser page of 100+ words while the crawler gets under a fifth — and the short page is *not* the one a plain `curl` request gets |
+| `challenged` | the edge answered a challenge page, not the content | a recognised challenge product signed the response and the text inside it is under 50 words (AWS WAF answers `202` with an empty body and `x-amzn-waf-action: challenge`) — the request never reached the origin, and answering a JavaScript challenge is something no crawler does |
 | `robots-blocked` | robots.txt forbids this crawler here | RFC 9309 matching: longest path wins, `Allow` wins ties, `*` groups respected |
 | `ua-blocked` | the server refuses the crawler | any 4xx for the bot while a plain request gets 2xx — the standard refusal codes (401/403/406/429/451) on their own, and any other 4xx (spiegel.de's 471, x.com's 402) when only the crawler gets it |
 | `error` | nothing useful to say about the content | no answer at all, a 5xx, or the same failure for a plain request too — including an edge that refuses both, named when its signature is recognised |
@@ -281,7 +282,7 @@ and says `confidence: "heuristic"`.
 
 ```yaml
 - name: Crawler visibility gate
-  run: npx -y github:yardworkdev/botglass#v0.4.10 https://example.com --fail-on ua-blocked,error,cloaked
+  run: npx -y github:yardworkdev/botglass#v0.4.11 https://example.com --fail-on ua-blocked,error,cloaked
 ```
 
 Exit codes: `0` pass, `1` gate failed, `2` usage or runtime error. `--json` writes a
@@ -325,8 +326,15 @@ it after comparing, so the next run measures against the newest state.
   no bot-management rule names. Without it the tool can only compare a crawler to a browser, and a
   page stripped for every bot reads as cloaking aimed at one; with it, `ua-generic` says which. When
   that request fails or is refused, the verdicts fall back to the browser comparison.
-- **One fetch is a snapshot.** CDNs, A/B tests and bot management change answers. The
-  report prints the fetch time for that reason.
+- **A challenge is a gate, not the page.** When AWS WAF, Cloudflare, Vercel, DataDome or HUMAN
+  answers a client with a challenge instead of content, the row says `challenged` and names the
+  product; nothing was served to that client, so there is no text to compare. AWS WAF sends it as
+  `202` with an empty body and `x-amzn-waf-action: challenge`, which is why the header, not the body,
+  is where its signature lives.
+- **One fetch is a snapshot.** CDNs, A/B tests and bot management change answers; amazon.de gave four
+  different answers to ten identical requests in one minute on 9 Dec 2026. When the first request meets
+  a challenge the audit asks once more and reports it if the answer changed — the report prints the
+  fetch time for the same reason.
 - **A refusal is not an outage.** When the crawler and a plain browser both get
   401/403/429/451, the verdict says the edge refused both instead of blaming your TLS.
   The bot-management product is named only where its own signature is in the response
@@ -339,7 +347,7 @@ it after comparing, so the next run measures against the newest state.
 
 ```bash
 npm install
-npm test              # 175 tests: unit, fixture-server integration, real CLI subprocess
+npm test              # 218 tests: unit, fixture-server integration, real CLI subprocess
 npm run build         # tsc -> dist/
 ```
 

@@ -27,6 +27,10 @@ const VERDICT_COPY: Record<Verdict, { label: string; hint: string }> = {
     hint: "the same stripped page every non-browser client gets",
   },
   cloaked: { label: "cloaked", hint: "different text than a browser gets" },
+  challenged: {
+    label: "challenged",
+    hint: "the edge answered a challenge, not the page; answering it needs JavaScript",
+  },
   "robots-blocked": { label: "robots-blocked", hint: "robots.txt asks it to stay away" },
   "ua-blocked": { label: "ua-blocked", hint: "server refuses the bot user agent" },
   error: { label: "error", hint: "fetch failed, the URL itself fails, or the edge refused every client" },
@@ -56,7 +60,7 @@ td{border-bottom:1px solid var(--line);padding:7px 8px 7px 0;vertical-align:top}
 tr:last-child td{border-bottom:none}
 .badge{display:inline-block;border-radius:6px;padding:1px 8px;font-size:12px;font-weight:600;white-space:nowrap}
 .v-ok{color:var(--ok);background:var(--okbg)}
-.v-js-dependent,.v-cloaked{color:var(--warn);background:var(--warnbg)}
+.v-js-dependent,.v-cloaked,.v-challenged{color:var(--warn);background:var(--warnbg)}
 .v-robots-blocked{color:var(--info);background:var(--infobg)}
 .v-ua-blocked,.v-error{color:var(--bad);background:var(--badbg)}
 .reason{color:var(--muted);font-size:13px}

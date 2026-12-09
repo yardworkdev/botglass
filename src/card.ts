@@ -87,7 +87,7 @@ function causeLine(page: PageReport): string {
     groups.set(verdict.verdict, (groups.get(verdict.verdict) ?? 0) + 1);
   }
   if (groups.size === 0) return "robots.txt excluded none of them";
-  const order: Verdict[] = ["robots-blocked", "ua-blocked", "cloaked", "ua-generic", "js-dependent", "error"];
+  const order: Verdict[] = ["robots-blocked", "ua-blocked", "challenged", "cloaked", "ua-generic", "js-dependent", "error"];
   return order
     .filter((verdict) => groups.has(verdict))
     .map((verdict) => `${groups.get(verdict)} ${verdict}`)

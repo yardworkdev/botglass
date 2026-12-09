@@ -13,6 +13,7 @@ const COLORS: Record<Verdict, string> = {
   "js-dependent": "\u001b[33m",
   "ua-generic": "\u001b[33m",
   cloaked: "\u001b[33m",
+  challenged: "\u001b[35m",
   "robots-blocked": "\u001b[36m",
   "ua-blocked": "\u001b[31m",
   error: "\u001b[31m",
@@ -223,7 +224,7 @@ export function summarise(report: RunReport): string {
   for (const page of report.pages) {
     for (const v of page.verdicts) tally.set(v.verdict, (tally.get(v.verdict) ?? 0) + 1);
   }
-  const order: Verdict[] = ["ok", "js-dependent", "ua-generic", "cloaked", "robots-blocked", "ua-blocked", "error"];
+  const order: Verdict[] = ["ok", "js-dependent", "ua-generic", "cloaked", "challenged", "robots-blocked", "ua-blocked", "error"];
   return order
     .filter((v) => tally.has(v))
     .map((v) => `${tally.get(v)} ${v}`)
