@@ -11,6 +11,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { VERSION } from "../src/version.js";
+import { VERDICTS } from "../src/types.js";
 
 const root = new URL("../../", import.meta.url);
 
@@ -54,6 +55,20 @@ test("the skill measures before it claims, and pins the published version", asyn
   const pins = [...skill.matchAll(/botglass#v(\d+\.\d+\.\d+)/g)].map((m) => m[1]);
   assert.ok(pins.length > 0, "the skill must name an install form");
   assert.deepEqual(new Set(pins), new Set([VERSION]), `skill pins ${pins.join(", ")}, tool is ${VERSION}`);
+});
+
+test("every verdict the tool can print is described where an agent reads it", async () => {
+  // A verdict added in src/types.ts and missing here is a silent trap: the skill is what an
+  // agent installs, and a table that does not name the verdict it just received sends it to
+  // the wrong fix (ua-generic read as cloaking costs a WAF hunt for a rule that never existed).
+  const skill = await read("skills/botglass/SKILL.md");
+  const undocumented = VERDICTS.filter((verdict) => !skill.includes(`| \`${verdict}\` |`));
+
+  assert.deepEqual(undocumented, [], "add a row for every verdict in skills/botglass/SKILL.md");
+  assert.ok(
+    skill.includes("serve the text to every client"),
+    "the ua-generic fix is to serve text to all clients, not to chase a per-crawler rule"
+  );
 });
 
 test("plugin.json is valid, minimal, and at the tool's version", async () => {

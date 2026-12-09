@@ -34,19 +34,28 @@ npx -y github:yardworkdev/botglass#v0.4.9 --sitemap <url> --max-pages 50 --compa
 npx -y github:yardworkdev/botglass#v0.4.9 <url> --render --image card.png   # 1200x630 PNG
 ```
 
-Exit code stays 0 unless you ask for a gate: `--fail-on js-dependent,ua-blocked,error`
+Exit code stays 0 unless you ask for a gate: `--fail-on js-dependent,ua-generic,ua-blocked,error`
 exits 1 when any page has one of those verdicts, and 2 means the tool was used wrongly.
 
 ## Read the verdicts
+
+Every audit also fetches the page as `curl/8.5.0`, so a difference the crawler shares
+with an ordinary script is not read as a block aimed at that crawler.
 
 | verdict | what it means |
 | --- | --- |
 | `ok` | the crawler gets the page: 2xx, robots allows it, text matches what a browser sees |
 | `js-dependent` | content only appears after JavaScript (measured with `--render`, heuristic without) |
-| `cloaked` | the crawler is served different text than a browser |
+| `ua-generic` | the page is stripped for every client that is not a browser, so this crawler is not being singled out: a plain `curl` request gets the same short page while a browser gets substantially more |
+| `cloaked` | the crawler gets different or far less text than a browser *and* a plain `curl` request gets the full page — a difference made per crawler |
 | `robots-blocked` | robots.txt forbids this crawler on this path (RFC 9309: longest match, `Allow` wins ties) |
-| `ua-blocked` | the server refuses that user agent while a browser gets 2xx |
+| `ua-blocked` | the server refuses this crawler while a plain request gets the page: 401/403/406/429/451, and any other 4xx only the crawler receives (spiegel.de answers 471, x.com 402) |
 | `error` | nothing to judge: the page failed for a browser too, or the edge refused everyone |
+
+`ua-generic` and `cloaked` are different fixes. For `ua-generic` the site hides content
+from all non-browser clients and the answer is to serve the text to every client; for
+`cloaked` something matches this crawler specifically and the answer lies in the WAF or
+the server rule that names it.
 
 Report the number, not just the verdict: "GPTBot received 3 words where a browser renders
 80" is checkable; "the page is not visible to AI" is not.
