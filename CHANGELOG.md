@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- **A gated page is not a thin page.** A challenge page is three or four words by design, and the
+  report added "Thin pages are hard for any crawler to make sense of" underneath the finding that
+  says the page was gated — advice to rewrite copy no crawler ever received. The thin-page finding
+  now skips a page that a challenge product answered (seen live on indeed.com, Cloudflare, 9 Dec).
+
 ## 0.4.11 — 2026-12-09
 
 - **A challenge is its own verdict, and AWS WAF is recognised.** amazon.de answered GPTBot with
