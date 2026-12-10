@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.12 — 2026-12-10
 
 - **A gated page is not a thin page.** A challenge page is three or four words by design, and the
   report added "Thin pages are hard for any crawler to make sense of" underneath the finding that
