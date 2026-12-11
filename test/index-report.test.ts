@@ -19,6 +19,7 @@ test("saved index renders scoped correction without inventing new measurements",
     assert.match(html, /This is the first edition, from November/);
     assert.match(html, /href="https:\/\/yardwork\.dev\/data\/ai-access-index"/);
     assert.match(html, /Their shares are not comparable/);
+    assert.ok(html.includes('<div class="scroll"><table><thead><tr><th>Crawler'), "crawler table must scroll inside its box");
     assert.doesNotMatch(html, /<span>declare a Content-Usage preference<\/span>/);
     assert.doesNotMatch(html, /usually CDN or API hosts/);
     assert.equal(await readFile(saved, "utf8"), before, "rendering must not rewrite historical data");

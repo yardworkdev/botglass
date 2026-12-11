@@ -277,7 +277,7 @@ footer{margin-top:3rem;color:var(--dim);font-size:.85rem}
 </div>
 
 <h2>Blocked per crawler</h2>
-<table><thead><tr><th>Crawler</th><th>Domains</th><th>Share</th><th></th></tr></thead><tbody>${botRows}</tbody></table>
+<div class="scroll"><table><thead><tr><th>Crawler</th><th>Domains</th><th>Share</th><th></th></tr></thead><tbody>${botRows}</tbody></table></div>
 
 <h2>Training preferences: robots.txt only</h2>
 <p><strong>Correction:</strong> This edition checked robots.txt only, not HTTP <code>Content-Usage</code> response headers. Its original “0%” headline is not a measurement of overall adoption. ${sum.parserCorrected ? "This measurement uses the corrected parser but still measures robots.txt only." : "The saved results below were produced by the original parser; raw robots.txt bodies were not retained, so parser corrections cannot be applied retroactively without a new measurement."}</p>
