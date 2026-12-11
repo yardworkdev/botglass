@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>botglass — see your site as AI crawlers do</title>
-<meta name="description" content="One command shows what eight AI crawlers actually receive from your page, per-bot robots.txt rules, and the fix. Free, MIT, no account.">
+<meta name="description" content="One command shows what seven AI crawlers and Googlebot actually receive from your page, per-bot robots.txt rules, and the fix. Free, MIT, no account.">
 <style>
 :root{color-scheme:light dark;--bg:#fbfbfa;--fg:#16181d;--muted:#5c6470;--line:#e3e4e8;--card:#fff}
 @media (prefers-color-scheme:dark){:root{--bg:#14161a;--fg:#e9eaee;--muted:#a2a9b6;--line:#2a2e37;--card:#1b1e24}}
@@ -35,7 +35,7 @@ a{color:inherit}
 <p class="lead">See your site exactly as AI crawlers see it.</p>
 
 <a href="card-excalidraw.png"><img class="shot" src="card-excalidraw.png" width="1200" height="630" alt="botglass card from a real run on excalidraw.com: eight crawlers each got HTTP 200 and three words of text, verdict js-dependent"></a>
-<p class="cap">A real run, 3 December 2026: eight crawlers, HTTP 200 for all of them, three words each. <a href="demo.html">The full report</a>.</p>
+<p class="cap">A real run, 11 December 2026: eight crawlers, HTTP 200 for all of them, three words each. <a href="demo.html">The full report</a>.</p>
 
 <p>AI crawlers fetch your HTML and never run JavaScript. A React, Next.js or Vue page can look finished to you and near-empty to GPTBot, ClaudeBot and PerplexityBot. botglass fetches the same URL as a normal browser and as eight crawlers, compares the text each one actually receives, checks robots.txt per bot, and prints one verdict per crawler.</p>
 <p>No account, no API key, no dashboard, no telemetry. One command, plain HTTP.</p>

@@ -4,7 +4,7 @@ See your site exactly as AI crawlers see it.
 
 <a href="https://yardworkdev.github.io/botglass/demo.html"><img src="docs/card-excalidraw.png" width="760" alt="botglass card from a real run on excalidraw.com: eight crawlers each got HTTP 200 and three words of text, verdict js-dependent"></a>
 
-*Card from a real run, 3 December 2026: eight crawlers, HTTP 200 for all of them, three words each — [the full report](https://yardworkdev.github.io/botglass/demo.html).*
+*Card from a real run, 11 December 2026: eight crawlers, HTTP 200 for all of them, three words each — [the full report](https://yardworkdev.github.io/botglass/demo.html).*
 
 AI crawlers fetch your HTML and never run JavaScript. A React, Next.js or Vue page can
 look finished to you and near-empty to GPTBot, ClaudeBot and PerplexityBot. `botglass`
