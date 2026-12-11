@@ -1,13 +1,13 @@
 {
   "tool": "botglass",
-  "version": "0.4.0",
+  "version": "0.4.12",
   "schemaVersion": 1,
-  "startedAt": "2026-11-04T19:21:37.410Z",
-  "finishedAt": "2026-11-04T19:21:50.161Z",
+  "startedAt": "2026-12-11T09:22:59.963Z",
+  "finishedAt": "2026-12-11T09:23:11.809Z",
   "pages": [
     {
       "url": "https://excalidraw.com/",
-      "fetchedAt": "2026-11-04T19:21:43.665Z",
+      "fetchedAt": "2026-12-11T09:23:05.321Z",
       "httpStatus": 200,
       "robotsUrl": "https://excalidraw.com/robots.txt",
       "robotsStatus": 200,
@@ -17,7 +17,7 @@
         "finalUrl": "https://excalidraw.com/",
         "redirects": [],
         "durationMs": 18,
-        "htmlBytes": 6856,
+        "htmlBytes": 6930,
         "title": "Excalidraw Whiteboard",
         "description": "Excalidraw is a virtual collaborative whiteboard tool that lets you easily sketch diagrams that have a hand-drawn feel to them.",
         "text": "Excalidraw Whiteboard\nExcalidraw",
@@ -25,12 +25,37 @@
         "robots": {
           "available": true,
           "allowed": true,
-          "rule": "Allow: /$",
+          "rule": "Allow: /",
           "robotsUrl": "https://excalidraw.com/robots.txt",
           "status": 200
         },
         "similarityToBaseline": null,
-        "error": null
+        "error": null,
+        "server": "Vercel",
+        "mitigation": null
+      },
+      "control": {
+        "bot": "plain-curl",
+        "status": 200,
+        "finalUrl": "https://excalidraw.com/",
+        "redirects": [],
+        "durationMs": 16,
+        "htmlBytes": 6930,
+        "title": "Excalidraw Whiteboard",
+        "description": "Excalidraw is a virtual collaborative whiteboard tool that lets you easily sketch diagrams that have a hand-drawn feel to them.",
+        "text": "Excalidraw Whiteboard\nExcalidraw",
+        "wordCount": 3,
+        "robots": {
+          "available": true,
+          "allowed": true,
+          "rule": "Allow: /",
+          "robotsUrl": "https://excalidraw.com/robots.txt",
+          "status": 200
+        },
+        "similarityToBaseline": 1,
+        "error": null,
+        "server": "Vercel",
+        "mitigation": null
       },
       "bots": [
         {
@@ -38,8 +63,8 @@
           "status": 200,
           "finalUrl": "https://excalidraw.com/",
           "redirects": [],
-          "durationMs": 15,
-          "htmlBytes": 6856,
+          "durationMs": 43,
+          "htmlBytes": 6930,
           "title": "Excalidraw Whiteboard",
           "description": "Excalidraw is a virtual collaborative whiteboard tool that lets you easily sketch diagrams that have a hand-drawn feel to them.",
           "text": "Excalidraw Whiteboard\nExcalidraw",
@@ -47,20 +72,22 @@
           "robots": {
             "available": true,
             "allowed": true,
-            "rule": "Allow: /$",
+            "rule": "Allow: /",
             "robotsUrl": "https://excalidraw.com/robots.txt",
             "status": 200
           },
           "similarityToBaseline": 1,
-          "error": null
+          "error": null,
+          "server": "Vercel",
+          "mitigation": null
         },
         {
           "bot": "OAI-SearchBot",
           "status": 200,
           "finalUrl": "https://excalidraw.com/",
           "redirects": [],
-          "durationMs": 27,
-          "htmlBytes": 6856,
+          "durationMs": 24,
+          "htmlBytes": 6930,
           "title": "Excalidraw Whiteboard",
           "description": "Excalidraw is a virtual collaborative whiteboard tool that lets you easily sketch diagrams that have a hand-drawn feel to them.",
           "text": "Excalidraw Whiteboard\nExcalidraw",
@@ -68,20 +95,22 @@
           "robots": {
             "available": true,
             "allowed": true,
-            "rule": "Allow: /$",
+            "rule": "Allow: /",
             "robotsUrl": "https://excalidraw.com/robots.txt",
             "status": 200
           },
           "similarityToBaseline": 1,
-          "error": null
+          "error": null,
+          "server": "Vercel",
+          "mitigation": null
         },
         {
           "bot": "ChatGPT-User",
           "status": 200,
           "finalUrl": "https://excalidraw.com/",
           "redirects": [],
-          "durationMs": 13,
-          "htmlBytes": 6856,
+          "durationMs": 17,
+          "htmlBytes": 6930,
           "title": "Excalidraw Whiteboard",
           "description": "Excalidraw is a virtual collaborative whiteboard tool that lets you easily sketch diagrams that have a hand-drawn feel to them.",
           "text": "Excalidraw Whiteboard\nExcalidraw",
@@ -89,20 +118,22 @@
           "robots": {
             "available": true,
             "allowed": true,
-            "rule": "Allow: /$",
+            "rule": "Allow: /",
             "robotsUrl": "https://excalidraw.com/robots.txt",
             "status": 200
           },
           "similarityToBaseline": 1,
-          "error": null
+          "error": null,
+          "server": "Vercel",
+          "mitigation": null
         },
         {
           "bot": "ClaudeBot",
           "status": 200,
           "finalUrl": "https://excalidraw.com/",
           "redirects": [],
-          "durationMs": 16,
-          "htmlBytes": 6856,
+          "durationMs": 19,
+          "htmlBytes": 6930,
           "title": "Excalidraw Whiteboard",
           "description": "Excalidraw is a virtual collaborative whiteboard tool that lets you easily sketch diagrams that have a hand-drawn feel to them.",
           "text": "Excalidraw Whiteboard\nExcalidraw",
@@ -110,20 +141,22 @@
           "robots": {
             "available": true,
             "allowed": true,
-            "rule": "Allow: /$",
+            "rule": "Allow: /",
             "robotsUrl": "https://excalidraw.com/robots.txt",
             "status": 200
           },
           "similarityToBaseline": 1,
-          "error": null
+          "error": null,
+          "server": "Vercel",
+          "mitigation": null
         },
         {
           "bot": "PerplexityBot",
           "status": 200,
           "finalUrl": "https://excalidraw.com/",
           "redirects": [],
-          "durationMs": 14,
-          "htmlBytes": 6856,
+          "durationMs": 15,
+          "htmlBytes": 6930,
           "title": "Excalidraw Whiteboard",
           "description": "Excalidraw is a virtual collaborative whiteboard tool that lets you easily sketch diagrams that have a hand-drawn feel to them.",
           "text": "Excalidraw Whiteboard\nExcalidraw",
@@ -131,20 +164,22 @@
           "robots": {
             "available": true,
             "allowed": true,
-            "rule": "Allow: /$",
+            "rule": "Allow: /",
             "robotsUrl": "https://excalidraw.com/robots.txt",
             "status": 200
           },
           "similarityToBaseline": 1,
-          "error": null
+          "error": null,
+          "server": "Vercel",
+          "mitigation": null
         },
         {
           "bot": "CCBot",
           "status": 200,
           "finalUrl": "https://excalidraw.com/",
           "redirects": [],
-          "durationMs": 23,
-          "htmlBytes": 6856,
+          "durationMs": 43,
+          "htmlBytes": 6930,
           "title": "Excalidraw Whiteboard",
           "description": "Excalidraw is a virtual collaborative whiteboard tool that lets you easily sketch diagrams that have a hand-drawn feel to them.",
           "text": "Excalidraw Whiteboard\nExcalidraw",
@@ -152,12 +187,14 @@
           "robots": {
             "available": true,
             "allowed": true,
-            "rule": "Allow: /$",
+            "rule": "Allow: /",
             "robotsUrl": "https://excalidraw.com/robots.txt",
             "status": 200
           },
           "similarityToBaseline": 1,
-          "error": null
+          "error": null,
+          "server": "Vercel",
+          "mitigation": null
         },
         {
           "bot": "Googlebot",
@@ -165,7 +202,7 @@
           "finalUrl": "https://excalidraw.com/",
           "redirects": [],
           "durationMs": 16,
-          "htmlBytes": 6856,
+          "htmlBytes": 6930,
           "title": "Excalidraw Whiteboard",
           "description": "Excalidraw is a virtual collaborative whiteboard tool that lets you easily sketch diagrams that have a hand-drawn feel to them.",
           "text": "Excalidraw Whiteboard\nExcalidraw",
@@ -173,20 +210,22 @@
           "robots": {
             "available": true,
             "allowed": true,
-            "rule": "Allow: /$",
+            "rule": "Allow: /",
             "robotsUrl": "https://excalidraw.com/robots.txt",
             "status": 200
           },
           "similarityToBaseline": 1,
-          "error": null
+          "error": null,
+          "server": "Vercel",
+          "mitigation": null
         },
         {
           "bot": "meta-externalagent",
           "status": 200,
           "finalUrl": "https://excalidraw.com/",
           "redirects": [],
-          "durationMs": 16,
-          "htmlBytes": 6856,
+          "durationMs": 12,
+          "htmlBytes": 6930,
           "title": "Excalidraw Whiteboard",
           "description": "Excalidraw is a virtual collaborative whiteboard tool that lets you easily sketch diagrams that have a hand-drawn feel to them.",
           "text": "Excalidraw Whiteboard\nExcalidraw",
@@ -194,12 +233,14 @@
           "robots": {
             "available": true,
             "allowed": true,
-            "rule": "Allow: /$",
+            "rule": "Allow: /",
             "robotsUrl": "https://excalidraw.com/robots.txt",
             "status": 200
           },
           "similarityToBaseline": 1,
-          "error": null
+          "error": null,
+          "server": "Vercel",
+          "mitigation": null
         }
       ],
       "render": {
@@ -294,7 +335,9 @@
         "signals": [],
         "trainAi": null,
         "source": null,
-        "malformed": []
+        "malformed": [],
+        "unknownCategories": [],
+        "unknownValues": []
       },
       "advice": [
         "8 crawlers do not run JavaScript: server-render the page text (SSR, static generation or prerender).",
@@ -303,7 +346,7 @@
     },
     {
       "url": "https://nextjs.org/",
-      "fetchedAt": "2026-11-04T19:21:50.161Z",
+      "fetchedAt": "2026-12-11T09:23:11.809Z",
       "httpStatus": 200,
       "robotsUrl": "https://nextjs.org/robots.txt",
       "robotsStatus": 404,
@@ -312,12 +355,12 @@
         "status": 200,
         "finalUrl": "https://nextjs.org/",
         "redirects": [],
-        "durationMs": 40,
-        "htmlBytes": 262753,
+        "durationMs": 260,
+        "htmlBytes": 267932,
         "title": "Next.js by Vercel - The React Framework",
         "description": "Next.js by Vercel is the full-stack React framework for the web.",
-        "text": "Next.js by Vercel - The React Framework\nLatest\nThe framework for building agents\nFrameworks\nSvelte\nNuxt\nNitro\nSDKs\nAI SDK\nChat SDK\nFlags SDK\nWorkflow SDK\nOther\nTurborepo\nshadcn/ui\nSWR\njust-bash\ndeepsec\nDocs\nLearn\nShowcase\nBlog\nTemplates\nDeploy\nSearch… ⌘K Ask AI Ask AI\nSearch… ⌘K\nDocs Learn Showcase Blog Templates Deploy GitHub Vercel OSS\nLatest\neve\nFrameworks\nSvelte\nNuxt\nNitro\nSDKs\nAI SDK\nChat SDK\nFlags SDK\nWorkflow SDK\nOther\nTurborepo\nshadcn/ui\nSWR\njust-bash\ndeepsec\nSelect a display theme: system light dark\nThe React Framework for the Web\nUsed by the world's largest companies, Next.js enables you to create high-quality web applications with the power of React components.\n$ npx create-next-app@latest npx create-next-app@latest\nEverything you need to build great products on the web\nBuilt-in Optimizations → Automatic Image, Font, and Script Optimizations for improved UX and Core Web Vitals.\nDynamic HTML Streaming → Instantly stream UI from the server, integrated with the App Router and React Suspense.\nReact Server Components → Add components without sending additional client-side JavaScript. Built on the latest React features.\nData Fetching → Make your React component async and await your data. Next.js supports both server and client data fetching.\nCSS Support → Style your application with your favorite tools, including support for CSS Modules, Tailwind CSS, and popular community libraries.\nClient and Server Rendering → Flexible rendering and caching options, including Incremental Static Regeneration (ISR), on a per-page level.\nServer Actions → Run server code by calling a function. Skip the API. Then, easily revalidate cached data and update your UI in one network roundtrip.\nRoute Handlers → Build API endpoints to securely connect with third-party services for handling auth or listening for webhooks.\nProxy → Take control of the incoming request. Use code to define routing and access rules for authentication, experimentation, and internationalization.\nAdvanced Routing & Nested Layouts → Create routes using the file system, including support for more advanced routing patterns and UI layouts.\nNext.js 16 → The power of full-stack to the frontend.\nRead the release notes.\nBuilt on a foundation of fast, production-grade tooling\nReact → The library for web and native user interfaces. Next.js is built on the latest React features, including Server Components and Actions.\nTurbopack → An incremental bundler optimized for JavaScript and TypeScript, written in Rust, and built into Next.js.\nSpeedy Web Compiler → An extensible Rust-based platform for the next generation of fast developer tools, and can be used for both compilation and minification.\nThe framework of choice\nwhen it matters\nFor performance, efficiency and developer experience . Next.js is trusted by some of the biggest names on the web.\n“ It’s just a pity we didn’t go sooner. Next.js and Vercel make our developers happier, make us go to market quicker, and let us move with confidence. ”\nJonathan Lemon Software Engineering Manager\n“ With Next.js, we now consistently average 0.09 or lower for Cumulative Layout Shift, placing our site in the top tier for user experience and Core Web Vitals. ”\nSenior Software Engineer, Frontend\nGet started in seconds\nJumpstart your Next.js development with pre-built solutions from Vercel and our community.\nDeploy Now All templates\nNext.js Boilerplate A Next.js application and a Serverless Function API Route. examples/nextjs\nChatbot A full-featured, hackable Next.js AI chatbot built by Vercel. examples/chatbot\nPlatforms Starter Kit A template for site builders and low-code tools. vercel/platforms\nISR Blog Incremental Static Regeneration blog with Next.js and WordPress. examples/cms-wordpress\nNext.js Commerce Starter kit for high-performance ecommerce sites. vercel/commerce\nReady to deploy?\nGet started Learn Next.js\nGet started\nDocs Support Policy Learn Showcase Blog Team Analytics Next.js Conf Previews Evals\nMore\nNext.js Commerce Contact Sales Community GitHub Releases Telemetry Governance Ecosystem Working Group\nAbout Vercel\nAbout Vercel Next.js + Vercel Open Source Software GitHub Bluesky X\nLegal\nPrivacy Policy Cookie Preferences\nSubscribe to our newsletter\nSubscribe\nStay updated on new releases and features, guides, and case studies.\nSelect a display theme: system light dark",
-        "wordCount": 653,
+        "text": "Next.js by Vercel - The React Framework\nLatest\nThe framework for building agents\nFrameworks\nSvelte\nNuxt\nNitro\nSDKs\nAI SDK\nChat SDK\nFlags SDK\nUI SDK\nWorkflow SDK\nOther\nTurborepo\nshadcn/ui\nSWR\njust-bash\ndeepsec\nDocs\nLearn\nShowcase\nBlog\nTemplates\nDeploy\nSearch… ⌘K Ask AI Ask AI\nSearch… ⌘K\nDocs Learn Showcase Blog Templates Deploy GitHub Vercel OSS\nLatest\neve\nFrameworks\nSvelte\nNuxt\nNitro\nSDKs\nAI SDK\nChat SDK\nFlags SDK\nUI SDK\nWorkflow SDK\nOther\nTurborepo\nshadcn/ui\nSWR\njust-bash\ndeepsec\nSelect a display theme: system light dark\nThe React Framework for the Web\nUsed by the world's largest companies, Next.js enables you to create high-quality web applications with the power of React components.\n$ npx create-next-app@latest npx create-next-app@latest\nEverything you need to build great products on the web\nBuilt-in Optimizations → Automatic Image, Font, and Script Optimizations for improved UX and Core Web Vitals.\nDynamic HTML Streaming → Instantly stream UI from the server, integrated with the App Router and React Suspense.\nReact Server Components → Add components without sending additional client-side JavaScript. Built on the latest React features.\nData Fetching → Make your React component async and await your data. Next.js supports both server and client data fetching.\nCSS Support → Style your application with your favorite tools, including support for CSS Modules, Tailwind CSS, and popular community libraries.\nClient and Server Rendering → Flexible rendering and caching options, including Incremental Static Regeneration (ISR), on a per-page level.\nServer Actions → Run server code by calling a function. Skip the API. Then, easily revalidate cached data and update your UI in one network roundtrip.\nRoute Handlers → Build API endpoints to securely connect with third-party services for handling auth or listening for webhooks.\nProxy → Take control of the incoming request. Use code to define routing and access rules for authentication, experimentation, and internationalization.\nAdvanced Routing & Nested Layouts → Create routes using the file system, including support for more advanced routing patterns and UI layouts.\nNext.js 16 → The power of full-stack to the frontend.\nRead the release notes.\nBuilt on a foundation of fast, production-grade tooling\nReact → The library for web and native user interfaces. Next.js is built on the latest React features, including Server Components and Actions.\nTurbopack → An incremental bundler optimized for JavaScript and TypeScript, written in Rust, and built into Next.js.\nSpeedy Web Compiler → An extensible Rust-based platform for the next generation of fast developer tools, and can be used for both compilation and minification.\nThe framework of choice\nwhen it matters\nFor performance, efficiency and developer experience . Next.js is trusted by some of the biggest names on the web.\n“ It’s just a pity we didn’t go sooner. Next.js and Vercel make our developers happier, make us go to market quicker, and let us move with confidence. ”\nJonathan Lemon Software Engineering Manager\n“ With Next.js, we now consistently average 0.09 or lower for Cumulative Layout Shift, placing our site in the top tier for user experience and Core Web Vitals. ”\nSenior Software Engineer, Frontend\nGet started in seconds\nJumpstart your Next.js development with pre-built solutions from Vercel and our community.\nDeploy Now All templates\nNext.js Boilerplate A Next.js application and a Serverless Function API Route. examples/nextjs\nChatbot A full-featured, hackable Next.js AI chatbot built by Vercel. examples/chatbot\nPlatforms Starter Kit A template for site builders and low-code tools. vercel/platforms\nISR Blog Incremental Static Regeneration blog with Next.js and WordPress. examples/cms-wordpress\nNext.js Commerce Starter kit for high-performance ecommerce sites. vercel/commerce\nReady to deploy?\nGet started Learn Next.js\nGet started\nDocs Support Policy Learn Showcase Blog Team Analytics Next.js Conf Previews Evals\nMore\nNext.js Commerce Contact Sales Community GitHub Releases Telemetry Governance Ecosystem Working Group\nAbout Vercel\nAbout Vercel Next.js + Vercel Open Source Software GitHub Bluesky X\nLegal\nPrivacy Policy Cookie Preferences\nSubscribe to our newsletter\nSubscribe\nStay updated on new releases and features, guides, and case studies.\nSelect a display theme: system light dark",
+        "wordCount": 657,
         "robots": {
           "available": false,
           "allowed": true,
@@ -326,7 +369,32 @@
           "status": 404
         },
         "similarityToBaseline": null,
-        "error": null
+        "error": null,
+        "server": "Vercel",
+        "mitigation": null
+      },
+      "control": {
+        "bot": "plain-curl",
+        "status": 200,
+        "finalUrl": "https://nextjs.org/",
+        "redirects": [],
+        "durationMs": 53,
+        "htmlBytes": 267932,
+        "title": "Next.js by Vercel - The React Framework",
+        "description": "Next.js by Vercel is the full-stack React framework for the web.",
+        "text": "Next.js by Vercel - The React Framework\nLatest\nThe framework for building agents\nFrameworks\nSvelte\nNuxt\nNitro\nSDKs\nAI SDK\nChat SDK\nFlags SDK\nUI SDK\nWorkflow SDK\nOther\nTurborepo\nshadcn/ui\nSWR\njust-bash\ndeepsec\nDocs\nLearn\nShowcase\nBlog\nTemplates\nDeploy\nSearch… ⌘K Ask AI Ask AI\nSearch… ⌘K\nDocs Learn Showcase Blog Templates Deploy GitHub Vercel OSS\nLatest\neve\nFrameworks\nSvelte\nNuxt\nNitro\nSDKs\nAI SDK\nChat SDK\nFlags SDK\nUI SDK\nWorkflow SDK\nOther\nTurborepo\nshadcn/ui\nSWR\njust-bash\ndeepsec\nSelect a display theme: system light dark\nThe React Framework for the Web\nUsed by the world's largest companies, Next.js enables you to create high-quality web applications with the power of React components.\n$ npx create-next-app@latest npx create-next-app@latest\nEverything you need to build great products on the web\nBuilt-in Optimizations → Automatic Image, Font, and Script Optimizations for improved UX and Core Web Vitals.\nDynamic HTML Streaming → Instantly stream UI from the server, integrated with the App Router and React Suspense.\nReact Server Components → Add components without sending additional client-side JavaScript. Built on the latest React features.\nData Fetching → Make your React component async and await your data. Next.js supports both server and client data fetching.\nCSS Support → Style your application with your favorite tools, including support for CSS Modules, Tailwind CSS, and popular community libraries.\nClient and Server Rendering → Flexible rendering and caching options, including Incremental Static Regeneration (ISR), on a per-page level.\nServer Actions → Run server code by calling a function. Skip the API. Then, easily revalidate cached data and update your UI in one network roundtrip.\nRoute Handlers → Build API endpoints to securely connect with third-party services for handling auth or listening for webhooks.\nProxy → Take control of the incoming request. Use code to define routing and access rules for authentication, experimentation, and internationalization.\nAdvanced Routing & Nested Layouts → Create routes using the file system, including support for more advanced routing patterns and UI layouts.\nNext.js 16 → The power of full-stack to the frontend.\nRead the release notes.\nBuilt on a foundation of fast, production-grade tooling\nReact → The library for web and native user interfaces. Next.js is built on the latest React features, including Server Components and Actions.\nTurbopack → An incremental bundler optimized for JavaScript and TypeScript, written in Rust, and built into Next.js.\nSpeedy Web Compiler → An extensible Rust-based platform for the next generation of fast developer tools, and can be used for both compilation and minification.\nThe framework of choice\nwhen it matters\nFor performance, efficiency and developer experience . Next.js is trusted by some of the biggest names on the web.\n“ It’s just a pity we didn’t go sooner. Next.js and Vercel make our developers happier, make us go to market quicker, and let us move with confidence. ”\nJonathan Lemon Software Engineering Manager\n“ With Next.js, we now consistently average 0.09 or lower for Cumulative Layout Shift, placing our site in the top tier for user experience and Core Web Vitals. ”\nSenior Software Engineer, Frontend\nGet started in seconds\nJumpstart your Next.js development with pre-built solutions from Vercel and our community.\nDeploy Now All templates\nNext.js Boilerplate A Next.js application and a Serverless Function API Route. examples/nextjs\nChatbot A full-featured, hackable Next.js AI chatbot built by Vercel. examples/chatbot\nPlatforms Starter Kit A template for site builders and low-code tools. vercel/platforms\nISR Blog Incremental Static Regeneration blog with Next.js and WordPress. examples/cms-wordpress\nNext.js Commerce Starter kit for high-performance ecommerce sites. vercel/commerce\nReady to deploy?\nGet started Learn Next.js\nGet started\nDocs Support Policy Learn Showcase Blog Team Analytics Next.js Conf Previews Evals\nMore\nNext.js Commerce Contact Sales Community GitHub Releases Telemetry Governance Ecosystem Working Group\nAbout Vercel\nAbout Vercel Next.js + Vercel Open Source Software GitHub Bluesky X\nLegal\nPrivacy Policy Cookie Preferences\nSubscribe to our newsletter\nSubscribe\nStay updated on new releases and features, guides, and case studies.\nSelect a display theme: system light dark",
+        "wordCount": 657,
+        "robots": {
+          "available": false,
+          "allowed": true,
+          "rule": null,
+          "robotsUrl": "https://nextjs.org/robots.txt",
+          "status": 404
+        },
+        "similarityToBaseline": 1,
+        "error": null,
+        "server": "Vercel",
+        "mitigation": null
       },
       "bots": [
         {
@@ -334,12 +402,12 @@
           "status": 200,
           "finalUrl": "https://nextjs.org/",
           "redirects": [],
-          "durationMs": 56,
-          "htmlBytes": 262753,
+          "durationMs": 45,
+          "htmlBytes": 267932,
           "title": "Next.js by Vercel - The React Framework",
           "description": "Next.js by Vercel is the full-stack React framework for the web.",
-          "text": "Next.js by Vercel - The React Framework\nLatest\nThe framework for building agents\nFrameworks\nSvelte\nNuxt\nNitro\nSDKs\nAI SDK\nChat SDK\nFlags SDK\nWorkflow SDK\nOther\nTurborepo\nshadcn/ui\nSWR\njust-bash\ndeepsec\nDocs\nLearn\nShowcase\nBlog\nTemplates\nDeploy\nSearch… ⌘K Ask AI Ask AI\nSearch… ⌘K\nDocs Learn Showcase Blog Templates Deploy GitHub Vercel OSS\nLatest\neve\nFrameworks\nSvelte\nNuxt\nNitro\nSDKs\nAI SDK\nChat SDK\nFlags SDK\nWorkflow SDK\nOther\nTurborepo\nshadcn/ui\nSWR\njust-bash\ndeepsec\nSelect a display theme: system light dark\nThe React Framework for the Web\nUsed by the world's largest companies, Next.js enables you to create high-quality web applications with the power of React components.\n$ npx create-next-app@latest npx create-next-app@latest\nEverything you need to build great products on the web\nBuilt-in Optimizations → Automatic Image, Font, and Script Optimizations for improved UX and Core Web Vitals.\nDynamic HTML Streaming → Instantly stream UI from the server, integrated with the App Router and React Suspense.\nReact Server Components → Add components without sending additional client-side JavaScript. Built on the latest React features.\nData Fetching → Make your React component async and await your data. Next.js supports both server and client data fetching.\nCSS Support → Style your application with your favorite tools, including support for CSS Modules, Tailwind CSS, and popular community libraries.\nClient and Server Rendering → Flexible rendering and caching options, including Incremental Static Regeneration (ISR), on a per-page level.\nServer Actions → Run server code by calling a function. Skip the API. Then, easily revalidate cached data and update your UI in one network roundtrip.\nRoute Handlers → Build API endpoints to securely connect with third-party services for handling auth or listening for webhooks.\nProxy → Take control of the incoming request. Use code to define routing and access rules for authentication, experimentation, and internationalization.\nAdvanced Routing & Nested Layouts → Create routes using the file system, including support for more advanced routing patterns and UI layouts.\nNext.js 16 → The power of full-stack to the frontend.\nRead the release notes.\nBuilt on a foundation of fast, production-grade tooling\nReact → The library for web and native user interfaces. Next.js is built on the latest React features, including Server Components and Actions.\nTurbopack → An incremental bundler optimized for JavaScript and TypeScript, written in Rust, and built into Next.js.\nSpeedy Web Compiler → An extensible Rust-based platform for the next generation of fast developer tools, and can be used for both compilation and minification.\nThe framework of choice\nwhen it matters\nFor performance, efficiency and developer experience . Next.js is trusted by some of the biggest names on the web.\n“ It’s just a pity we didn’t go sooner. Next.js and Vercel make our developers happier, make us go to market quicker, and let us move with confidence. ”\nJonathan Lemon Software Engineering Manager\n“ With Next.js, we now consistently average 0.09 or lower for Cumulative Layout Shift, placing our site in the top tier for user experience and Core Web Vitals. ”\nSenior Software Engineer, Frontend\nGet started in seconds\nJumpstart your Next.js development with pre-built solutions from Vercel and our community.\nDeploy Now All templates\nNext.js Boilerplate A Next.js application and a Serverless Function API Route. examples/nextjs\nChatbot A full-featured, hackable Next.js AI chatbot built by Vercel. examples/chatbot\nPlatforms Starter Kit A template for site builders and low-code tools. vercel/platforms\nISR Blog Incremental Static Regeneration blog with Next.js and WordPress. examples/cms-wordpress\nNext.js Commerce Starter kit for high-performance ecommerce sites. vercel/commerce\nReady to deploy?\nGet started Learn Next.js\nGet started\nDocs Support Policy Learn Showcase Blog Team Analytics Next.js Conf Previews Evals\nMore\nNext.js Commerce Contact Sales Community GitHub Releases Telemetry Governance Ecosystem Working Group\nAbout Vercel\nAbout Vercel Next.js + Vercel Open Source Software GitHub Bluesky X\nLegal\nPrivacy Policy Cookie Preferences\nSubscribe to our newsletter\nSubscribe\nStay updated on new releases and features, guides, and case studies.\nSelect a display theme: system light dark",
-          "wordCount": 653,
+          "text": "Next.js by Vercel - The React Framework\nLatest\nThe framework for building agents\nFrameworks\nSvelte\nNuxt\nNitro\nSDKs\nAI SDK\nChat SDK\nFlags SDK\nUI SDK\nWorkflow SDK\nOther\nTurborepo\nshadcn/ui\nSWR\njust-bash\ndeepsec\nDocs\nLearn\nShowcase\nBlog\nTemplates\nDeploy\nSearch… ⌘K Ask AI Ask AI\nSearch… ⌘K\nDocs Learn Showcase Blog Templates Deploy GitHub Vercel OSS\nLatest\neve\nFrameworks\nSvelte\nNuxt\nNitro\nSDKs\nAI SDK\nChat SDK\nFlags SDK\nUI SDK\nWorkflow SDK\nOther\nTurborepo\nshadcn/ui\nSWR\njust-bash\ndeepsec\nSelect a display theme: system light dark\nThe React Framework for the Web\nUsed by the world's largest companies, Next.js enables you to create high-quality web applications with the power of React components.\n$ npx create-next-app@latest npx create-next-app@latest\nEverything you need to build great products on the web\nBuilt-in Optimizations → Automatic Image, Font, and Script Optimizations for improved UX and Core Web Vitals.\nDynamic HTML Streaming → Instantly stream UI from the server, integrated with the App Router and React Suspense.\nReact Server Components → Add components without sending additional client-side JavaScript. Built on the latest React features.\nData Fetching → Make your React component async and await your data. Next.js supports both server and client data fetching.\nCSS Support → Style your application with your favorite tools, including support for CSS Modules, Tailwind CSS, and popular community libraries.\nClient and Server Rendering → Flexible rendering and caching options, including Incremental Static Regeneration (ISR), on a per-page level.\nServer Actions → Run server code by calling a function. Skip the API. Then, easily revalidate cached data and update your UI in one network roundtrip.\nRoute Handlers → Build API endpoints to securely connect with third-party services for handling auth or listening for webhooks.\nProxy → Take control of the incoming request. Use code to define routing and access rules for authentication, experimentation, and internationalization.\nAdvanced Routing & Nested Layouts → Create routes using the file system, including support for more advanced routing patterns and UI layouts.\nNext.js 16 → The power of full-stack to the frontend.\nRead the release notes.\nBuilt on a foundation of fast, production-grade tooling\nReact → The library for web and native user interfaces. Next.js is built on the latest React features, including Server Components and Actions.\nTurbopack → An incremental bundler optimized for JavaScript and TypeScript, written in Rust, and built into Next.js.\nSpeedy Web Compiler → An extensible Rust-based platform for the next generation of fast developer tools, and can be used for both compilation and minification.\nThe framework of choice\nwhen it matters\nFor performance, efficiency and developer experience . Next.js is trusted by some of the biggest names on the web.\n“ It’s just a pity we didn’t go sooner. Next.js and Vercel make our developers happier, make us go to market quicker, and let us move with confidence. ”\nJonathan Lemon Software Engineering Manager\n“ With Next.js, we now consistently average 0.09 or lower for Cumulative Layout Shift, placing our site in the top tier for user experience and Core Web Vitals. ”\nSenior Software Engineer, Frontend\nGet started in seconds\nJumpstart your Next.js development with pre-built solutions from Vercel and our community.\nDeploy Now All templates\nNext.js Boilerplate A Next.js application and a Serverless Function API Route. examples/nextjs\nChatbot A full-featured, hackable Next.js AI chatbot built by Vercel. examples/chatbot\nPlatforms Starter Kit A template for site builders and low-code tools. vercel/platforms\nISR Blog Incremental Static Regeneration blog with Next.js and WordPress. examples/cms-wordpress\nNext.js Commerce Starter kit for high-performance ecommerce sites. vercel/commerce\nReady to deploy?\nGet started Learn Next.js\nGet started\nDocs Support Policy Learn Showcase Blog Team Analytics Next.js Conf Previews Evals\nMore\nNext.js Commerce Contact Sales Community GitHub Releases Telemetry Governance Ecosystem Working Group\nAbout Vercel\nAbout Vercel Next.js + Vercel Open Source Software GitHub Bluesky X\nLegal\nPrivacy Policy Cookie Preferences\nSubscribe to our newsletter\nSubscribe\nStay updated on new releases and features, guides, and case studies.\nSelect a display theme: system light dark",
+          "wordCount": 657,
           "robots": {
             "available": false,
             "allowed": true,
@@ -348,19 +416,21 @@
             "status": 404
           },
           "similarityToBaseline": 1,
-          "error": null
+          "error": null,
+          "server": "Vercel",
+          "mitigation": null
         },
         {
           "bot": "OAI-SearchBot",
           "status": 200,
           "finalUrl": "https://nextjs.org/",
           "redirects": [],
-          "durationMs": 72,
-          "htmlBytes": 262753,
+          "durationMs": 51,
+          "htmlBytes": 267932,
           "title": "Next.js by Vercel - The React Framework",
           "description": "Next.js by Vercel is the full-stack React framework for the web.",
-          "text": "Next.js by Vercel - The React Framework\nLatest\nThe framework for building agents\nFrameworks\nSvelte\nNuxt\nNitro\nSDKs\nAI SDK\nChat SDK\nFlags SDK\nWorkflow SDK\nOther\nTurborepo\nshadcn/ui\nSWR\njust-bash\ndeepsec\nDocs\nLearn\nShowcase\nBlog\nTemplates\nDeploy\nSearch… ⌘K Ask AI Ask AI\nSearch… ⌘K\nDocs Learn Showcase Blog Templates Deploy GitHub Vercel OSS\nLatest\neve\nFrameworks\nSvelte\nNuxt\nNitro\nSDKs\nAI SDK\nChat SDK\nFlags SDK\nWorkflow SDK\nOther\nTurborepo\nshadcn/ui\nSWR\njust-bash\ndeepsec\nSelect a display theme: system light dark\nThe React Framework for the Web\nUsed by the world's largest companies, Next.js enables you to create high-quality web applications with the power of React components.\n$ npx create-next-app@latest npx create-next-app@latest\nEverything you need to build great products on the web\nBuilt-in Optimizations → Automatic Image, Font, and Script Optimizations for improved UX and Core Web Vitals.\nDynamic HTML Streaming → Instantly stream UI from the server, integrated with the App Router and React Suspense.\nReact Server Components → Add components without sending additional client-side JavaScript. Built on the latest React features.\nData Fetching → Make your React component async and await your data. Next.js supports both server and client data fetching.\nCSS Support → Style your application with your favorite tools, including support for CSS Modules, Tailwind CSS, and popular community libraries.\nClient and Server Rendering → Flexible rendering and caching options, including Incremental Static Regeneration (ISR), on a per-page level.\nServer Actions → Run server code by calling a function. Skip the API. Then, easily revalidate cached data and update your UI in one network roundtrip.\nRoute Handlers → Build API endpoints to securely connect with third-party services for handling auth or listening for webhooks.\nProxy → Take control of the incoming request. Use code to define routing and access rules for authentication, experimentation, and internationalization.\nAdvanced Routing & Nested Layouts → Create routes using the file system, including support for more advanced routing patterns and UI layouts.\nNext.js 16 → The power of full-stack to the frontend.\nRead the release notes.\nBuilt on a foundation of fast, production-grade tooling\nReact → The library for web and native user interfaces. Next.js is built on the latest React features, including Server Components and Actions.\nTurbopack → An incremental bundler optimized for JavaScript and TypeScript, written in Rust, and built into Next.js.\nSpeedy Web Compiler → An extensible Rust-based platform for the next generation of fast developer tools, and can be used for both compilation and minification.\nThe framework of choice\nwhen it matters\nFor performance, efficiency and developer experience . Next.js is trusted by some of the biggest names on the web.\n“ It’s just a pity we didn’t go sooner. Next.js and Vercel make our developers happier, make us go to market quicker, and let us move with confidence. ”\nJonathan Lemon Software Engineering Manager\n“ With Next.js, we now consistently average 0.09 or lower for Cumulative Layout Shift, placing our site in the top tier for user experience and Core Web Vitals. ”\nSenior Software Engineer, Frontend\nGet started in seconds\nJumpstart your Next.js development with pre-built solutions from Vercel and our community.\nDeploy Now All templates\nNext.js Boilerplate A Next.js application and a Serverless Function API Route. examples/nextjs\nChatbot A full-featured, hackable Next.js AI chatbot built by Vercel. examples/chatbot\nPlatforms Starter Kit A template for site builders and low-code tools. vercel/platforms\nISR Blog Incremental Static Regeneration blog with Next.js and WordPress. examples/cms-wordpress\nNext.js Commerce Starter kit for high-performance ecommerce sites. vercel/commerce\nReady to deploy?\nGet started Learn Next.js\nGet started\nDocs Support Policy Learn Showcase Blog Team Analytics Next.js Conf Previews Evals\nMore\nNext.js Commerce Contact Sales Community GitHub Releases Telemetry Governance Ecosystem Working Group\nAbout Vercel\nAbout Vercel Next.js + Vercel Open Source Software GitHub Bluesky X\nLegal\nPrivacy Policy Cookie Preferences\nSubscribe to our newsletter\nSubscribe\nStay updated on new releases and features, guides, and case studies.\nSelect a display theme: system light dark",
-          "wordCount": 653,
+          "text": "Next.js by Vercel - The React Framework\nLatest\nThe framework for building agents\nFrameworks\nSvelte\nNuxt\nNitro\nSDKs\nAI SDK\nChat SDK\nFlags SDK\nUI SDK\nWorkflow SDK\nOther\nTurborepo\nshadcn/ui\nSWR\njust-bash\ndeepsec\nDocs\nLearn\nShowcase\nBlog\nTemplates\nDeploy\nSearch… ⌘K Ask AI Ask AI\nSearch… ⌘K\nDocs Learn Showcase Blog Templates Deploy GitHub Vercel OSS\nLatest\neve\nFrameworks\nSvelte\nNuxt\nNitro\nSDKs\nAI SDK\nChat SDK\nFlags SDK\nUI SDK\nWorkflow SDK\nOther\nTurborepo\nshadcn/ui\nSWR\njust-bash\ndeepsec\nSelect a display theme: system light dark\nThe React Framework for the Web\nUsed by the world's largest companies, Next.js enables you to create high-quality web applications with the power of React components.\n$ npx create-next-app@latest npx create-next-app@latest\nEverything you need to build great products on the web\nBuilt-in Optimizations → Automatic Image, Font, and Script Optimizations for improved UX and Core Web Vitals.\nDynamic HTML Streaming → Instantly stream UI from the server, integrated with the App Router and React Suspense.\nReact Server Components → Add components without sending additional client-side JavaScript. Built on the latest React features.\nData Fetching → Make your React component async and await your data. Next.js supports both server and client data fetching.\nCSS Support → Style your application with your favorite tools, including support for CSS Modules, Tailwind CSS, and popular community libraries.\nClient and Server Rendering → Flexible rendering and caching options, including Incremental Static Regeneration (ISR), on a per-page level.\nServer Actions → Run server code by calling a function. Skip the API. Then, easily revalidate cached data and update your UI in one network roundtrip.\nRoute Handlers → Build API endpoints to securely connect with third-party services for handling auth or listening for webhooks.\nProxy → Take control of the incoming request. Use code to define routing and access rules for authentication, experimentation, and internationalization.\nAdvanced Routing & Nested Layouts → Create routes using the file system, including support for more advanced routing patterns and UI layouts.\nNext.js 16 → The power of full-stack to the frontend.\nRead the release notes.\nBuilt on a foundation of fast, production-grade tooling\nReact → The library for web and native user interfaces. Next.js is built on the latest React features, including Server Components and Actions.\nTurbopack → An incremental bundler optimized for JavaScript and TypeScript, written in Rust, and built into Next.js.\nSpeedy Web Compiler → An extensible Rust-based platform for the next generation of fast developer tools, and can be used for both compilation and minification.\nThe framework of choice\nwhen it matters\nFor performance, efficiency and developer experience . Next.js is trusted by some of the biggest names on the web.\n“ It’s just a pity we didn’t go sooner. Next.js and Vercel make our developers happier, make us go to market quicker, and let us move with confidence. ”\nJonathan Lemon Software Engineering Manager\n“ With Next.js, we now consistently average 0.09 or lower for Cumulative Layout Shift, placing our site in the top tier for user experience and Core Web Vitals. ”\nSenior Software Engineer, Frontend\nGet started in seconds\nJumpstart your Next.js development with pre-built solutions from Vercel and our community.\nDeploy Now All templates\nNext.js Boilerplate A Next.js application and a Serverless Function API Route. examples/nextjs\nChatbot A full-featured, hackable Next.js AI chatbot built by Vercel. examples/chatbot\nPlatforms Starter Kit A template for site builders and low-code tools. vercel/platforms\nISR Blog Incremental Static Regeneration blog with Next.js and WordPress. examples/cms-wordpress\nNext.js Commerce Starter kit for high-performance ecommerce sites. vercel/commerce\nReady to deploy?\nGet started Learn Next.js\nGet started\nDocs Support Policy Learn Showcase Blog Team Analytics Next.js Conf Previews Evals\nMore\nNext.js Commerce Contact Sales Community GitHub Releases Telemetry Governance Ecosystem Working Group\nAbout Vercel\nAbout Vercel Next.js + Vercel Open Source Software GitHub Bluesky X\nLegal\nPrivacy Policy Cookie Preferences\nSubscribe to our newsletter\nSubscribe\nStay updated on new releases and features, guides, and case studies.\nSelect a display theme: system light dark",
+          "wordCount": 657,
           "robots": {
             "available": false,
             "allowed": true,
@@ -369,19 +439,21 @@
             "status": 404
           },
           "similarityToBaseline": 1,
-          "error": null
+          "error": null,
+          "server": "Vercel",
+          "mitigation": null
         },
         {
           "bot": "ChatGPT-User",
           "status": 200,
           "finalUrl": "https://nextjs.org/",
           "redirects": [],
-          "durationMs": 70,
-          "htmlBytes": 262753,
+          "durationMs": 86,
+          "htmlBytes": 267932,
           "title": "Next.js by Vercel - The React Framework",
           "description": "Next.js by Vercel is the full-stack React framework for the web.",
-          "text": "Next.js by Vercel - The React Framework\nLatest\nThe framework for building agents\nFrameworks\nSvelte\nNuxt\nNitro\nSDKs\nAI SDK\nChat SDK\nFlags SDK\nWorkflow SDK\nOther\nTurborepo\nshadcn/ui\nSWR\njust-bash\ndeepsec\nDocs\nLearn\nShowcase\nBlog\nTemplates\nDeploy\nSearch… ⌘K Ask AI Ask AI\nSearch… ⌘K\nDocs Learn Showcase Blog Templates Deploy GitHub Vercel OSS\nLatest\neve\nFrameworks\nSvelte\nNuxt\nNitro\nSDKs\nAI SDK\nChat SDK\nFlags SDK\nWorkflow SDK\nOther\nTurborepo\nshadcn/ui\nSWR\njust-bash\ndeepsec\nSelect a display theme: system light dark\nThe React Framework for the Web\nUsed by the world's largest companies, Next.js enables you to create high-quality web applications with the power of React components.\n$ npx create-next-app@latest npx create-next-app@latest\nEverything you need to build great products on the web\nBuilt-in Optimizations → Automatic Image, Font, and Script Optimizations for improved UX and Core Web Vitals.\nDynamic HTML Streaming → Instantly stream UI from the server, integrated with the App Router and React Suspense.\nReact Server Components → Add components without sending additional client-side JavaScript. Built on the latest React features.\nData Fetching → Make your React component async and await your data. Next.js supports both server and client data fetching.\nCSS Support → Style your application with your favorite tools, including support for CSS Modules, Tailwind CSS, and popular community libraries.\nClient and Server Rendering → Flexible rendering and caching options, including Incremental Static Regeneration (ISR), on a per-page level.\nServer Actions → Run server code by calling a function. Skip the API. Then, easily revalidate cached data and update your UI in one network roundtrip.\nRoute Handlers → Build API endpoints to securely connect with third-party services for handling auth or listening for webhooks.\nProxy → Take control of the incoming request. Use code to define routing and access rules for authentication, experimentation, and internationalization.\nAdvanced Routing & Nested Layouts → Create routes using the file system, including support for more advanced routing patterns and UI layouts.\nNext.js 16 → The power of full-stack to the frontend.\nRead the release notes.\nBuilt on a foundation of fast, production-grade tooling\nReact → The library for web and native user interfaces. Next.js is built on the latest React features, including Server Components and Actions.\nTurbopack → An incremental bundler optimized for JavaScript and TypeScript, written in Rust, and built into Next.js.\nSpeedy Web Compiler → An extensible Rust-based platform for the next generation of fast developer tools, and can be used for both compilation and minification.\nThe framework of choice\nwhen it matters\nFor performance, efficiency and developer experience . Next.js is trusted by some of the biggest names on the web.\n“ It’s just a pity we didn’t go sooner. Next.js and Vercel make our developers happier, make us go to market quicker, and let us move with confidence. ”\nJonathan Lemon Software Engineering Manager\n“ With Next.js, we now consistently average 0.09 or lower for Cumulative Layout Shift, placing our site in the top tier for user experience and Core Web Vitals. ”\nSenior Software Engineer, Frontend\nGet started in seconds\nJumpstart your Next.js development with pre-built solutions from Vercel and our community.\nDeploy Now All templates\nNext.js Boilerplate A Next.js application and a Serverless Function API Route. examples/nextjs\nChatbot A full-featured, hackable Next.js AI chatbot built by Vercel. examples/chatbot\nPlatforms Starter Kit A template for site builders and low-code tools. vercel/platforms\nISR Blog Incremental Static Regeneration blog with Next.js and WordPress. examples/cms-wordpress\nNext.js Commerce Starter kit for high-performance ecommerce sites. vercel/commerce\nReady to deploy?\nGet started Learn Next.js\nGet started\nDocs Support Policy Learn Showcase Blog Team Analytics Next.js Conf Previews Evals\nMore\nNext.js Commerce Contact Sales Community GitHub Releases Telemetry Governance Ecosystem Working Group\nAbout Vercel\nAbout Vercel Next.js + Vercel Open Source Software GitHub Bluesky X\nLegal\nPrivacy Policy Cookie Preferences\nSubscribe to our newsletter\nSubscribe\nStay updated on new releases and features, guides, and case studies.\nSelect a display theme: system light dark",
-          "wordCount": 653,
+          "text": "Next.js by Vercel - The React Framework\nLatest\nThe framework for building agents\nFrameworks\nSvelte\nNuxt\nNitro\nSDKs\nAI SDK\nChat SDK\nFlags SDK\nUI SDK\nWorkflow SDK\nOther\nTurborepo\nshadcn/ui\nSWR\njust-bash\ndeepsec\nDocs\nLearn\nShowcase\nBlog\nTemplates\nDeploy\nSearch… ⌘K Ask AI Ask AI\nSearch… ⌘K\nDocs Learn Showcase Blog Templates Deploy GitHub Vercel OSS\nLatest\neve\nFrameworks\nSvelte\nNuxt\nNitro\nSDKs\nAI SDK\nChat SDK\nFlags SDK\nUI SDK\nWorkflow SDK\nOther\nTurborepo\nshadcn/ui\nSWR\njust-bash\ndeepsec\nSelect a display theme: system light dark\nThe React Framework for the Web\nUsed by the world's largest companies, Next.js enables you to create high-quality web applications with the power of React components.\n$ npx create-next-app@latest npx create-next-app@latest\nEverything you need to build great products on the web\nBuilt-in Optimizations → Automatic Image, Font, and Script Optimizations for improved UX and Core Web Vitals.\nDynamic HTML Streaming → Instantly stream UI from the server, integrated with the App Router and React Suspense.\nReact Server Components → Add components without sending additional client-side JavaScript. Built on the latest React features.\nData Fetching → Make your React component async and await your data. Next.js supports both server and client data fetching.\nCSS Support → Style your application with your favorite tools, including support for CSS Modules, Tailwind CSS, and popular community libraries.\nClient and Server Rendering → Flexible rendering and caching options, including Incremental Static Regeneration (ISR), on a per-page level.\nServer Actions → Run server code by calling a function. Skip the API. Then, easily revalidate cached data and update your UI in one network roundtrip.\nRoute Handlers → Build API endpoints to securely connect with third-party services for handling auth or listening for webhooks.\nProxy → Take control of the incoming request. Use code to define routing and access rules for authentication, experimentation, and internationalization.\nAdvanced Routing & Nested Layouts → Create routes using the file system, including support for more advanced routing patterns and UI layouts.\nNext.js 16 → The power of full-stack to the frontend.\nRead the release notes.\nBuilt on a foundation of fast, production-grade tooling\nReact → The library for web and native user interfaces. Next.js is built on the latest React features, including Server Components and Actions.\nTurbopack → An incremental bundler optimized for JavaScript and TypeScript, written in Rust, and built into Next.js.\nSpeedy Web Compiler → An extensible Rust-based platform for the next generation of fast developer tools, and can be used for both compilation and minification.\nThe framework of choice\nwhen it matters\nFor performance, efficiency and developer experience . Next.js is trusted by some of the biggest names on the web.\n“ It’s just a pity we didn’t go sooner. Next.js and Vercel make our developers happier, make us go to market quicker, and let us move with confidence. ”\nJonathan Lemon Software Engineering Manager\n“ With Next.js, we now consistently average 0.09 or lower for Cumulative Layout Shift, placing our site in the top tier for user experience and Core Web Vitals. ”\nSenior Software Engineer, Frontend\nGet started in seconds\nJumpstart your Next.js development with pre-built solutions from Vercel and our community.\nDeploy Now All templates\nNext.js Boilerplate A Next.js application and a Serverless Function API Route. examples/nextjs\nChatbot A full-featured, hackable Next.js AI chatbot built by Vercel. examples/chatbot\nPlatforms Starter Kit A template for site builders and low-code tools. vercel/platforms\nISR Blog Incremental Static Regeneration blog with Next.js and WordPress. examples/cms-wordpress\nNext.js Commerce Starter kit for high-performance ecommerce sites. vercel/commerce\nReady to deploy?\nGet started Learn Next.js\nGet started\nDocs Support Policy Learn Showcase Blog Team Analytics Next.js Conf Previews Evals\nMore\nNext.js Commerce Contact Sales Community GitHub Releases Telemetry Governance Ecosystem Working Group\nAbout Vercel\nAbout Vercel Next.js + Vercel Open Source Software GitHub Bluesky X\nLegal\nPrivacy Policy Cookie Preferences\nSubscribe to our newsletter\nSubscribe\nStay updated on new releases and features, guides, and case studies.\nSelect a display theme: system light dark",
+          "wordCount": 657,
           "robots": {
             "available": false,
             "allowed": true,
@@ -390,19 +462,21 @@
             "status": 404
           },
           "similarityToBaseline": 1,
-          "error": null
+          "error": null,
+          "server": "Vercel",
+          "mitigation": null
         },
         {
           "bot": "ClaudeBot",
           "status": 200,
           "finalUrl": "https://nextjs.org/",
           "redirects": [],
-          "durationMs": 49,
-          "htmlBytes": 262753,
+          "durationMs": 53,
+          "htmlBytes": 267932,
           "title": "Next.js by Vercel - The React Framework",
           "description": "Next.js by Vercel is the full-stack React framework for the web.",
-          "text": "Next.js by Vercel - The React Framework\nLatest\nThe framework for building agents\nFrameworks\nSvelte\nNuxt\nNitro\nSDKs\nAI SDK\nChat SDK\nFlags SDK\nWorkflow SDK\nOther\nTurborepo\nshadcn/ui\nSWR\njust-bash\ndeepsec\nDocs\nLearn\nShowcase\nBlog\nTemplates\nDeploy\nSearch… ⌘K Ask AI Ask AI\nSearch… ⌘K\nDocs Learn Showcase Blog Templates Deploy GitHub Vercel OSS\nLatest\neve\nFrameworks\nSvelte\nNuxt\nNitro\nSDKs\nAI SDK\nChat SDK\nFlags SDK\nWorkflow SDK\nOther\nTurborepo\nshadcn/ui\nSWR\njust-bash\ndeepsec\nSelect a display theme: system light dark\nThe React Framework for the Web\nUsed by the world's largest companies, Next.js enables you to create high-quality web applications with the power of React components.\n$ npx create-next-app@latest npx create-next-app@latest\nEverything you need to build great products on the web\nBuilt-in Optimizations → Automatic Image, Font, and Script Optimizations for improved UX and Core Web Vitals.\nDynamic HTML Streaming → Instantly stream UI from the server, integrated with the App Router and React Suspense.\nReact Server Components → Add components without sending additional client-side JavaScript. Built on the latest React features.\nData Fetching → Make your React component async and await your data. Next.js supports both server and client data fetching.\nCSS Support → Style your application with your favorite tools, including support for CSS Modules, Tailwind CSS, and popular community libraries.\nClient and Server Rendering → Flexible rendering and caching options, including Incremental Static Regeneration (ISR), on a per-page level.\nServer Actions → Run server code by calling a function. Skip the API. Then, easily revalidate cached data and update your UI in one network roundtrip.\nRoute Handlers → Build API endpoints to securely connect with third-party services for handling auth or listening for webhooks.\nProxy → Take control of the incoming request. Use code to define routing and access rules for authentication, experimentation, and internationalization.\nAdvanced Routing & Nested Layouts → Create routes using the file system, including support for more advanced routing patterns and UI layouts.\nNext.js 16 → The power of full-stack to the frontend.\nRead the release notes.\nBuilt on a foundation of fast, production-grade tooling\nReact → The library for web and native user interfaces. Next.js is built on the latest React features, including Server Components and Actions.\nTurbopack → An incremental bundler optimized for JavaScript and TypeScript, written in Rust, and built into Next.js.\nSpeedy Web Compiler → An extensible Rust-based platform for the next generation of fast developer tools, and can be used for both compilation and minification.\nThe framework of choice\nwhen it matters\nFor performance, efficiency and developer experience . Next.js is trusted by some of the biggest names on the web.\n“ It’s just a pity we didn’t go sooner. Next.js and Vercel make our developers happier, make us go to market quicker, and let us move with confidence. ”\nJonathan Lemon Software Engineering Manager\n“ With Next.js, we now consistently average 0.09 or lower for Cumulative Layout Shift, placing our site in the top tier for user experience and Core Web Vitals. ”\nSenior Software Engineer, Frontend\nGet started in seconds\nJumpstart your Next.js development with pre-built solutions from Vercel and our community.\nDeploy Now All templates\nNext.js Boilerplate A Next.js application and a Serverless Function API Route. examples/nextjs\nChatbot A full-featured, hackable Next.js AI chatbot built by Vercel. examples/chatbot\nPlatforms Starter Kit A template for site builders and low-code tools. vercel/platforms\nISR Blog Incremental Static Regeneration blog with Next.js and WordPress. examples/cms-wordpress\nNext.js Commerce Starter kit for high-performance ecommerce sites. vercel/commerce\nReady to deploy?\nGet started Learn Next.js\nGet started\nDocs Support Policy Learn Showcase Blog Team Analytics Next.js Conf Previews Evals\nMore\nNext.js Commerce Contact Sales Community GitHub Releases Telemetry Governance Ecosystem Working Group\nAbout Vercel\nAbout Vercel Next.js + Vercel Open Source Software GitHub Bluesky X\nLegal\nPrivacy Policy Cookie Preferences\nSubscribe to our newsletter\nSubscribe\nStay updated on new releases and features, guides, and case studies.\nSelect a display theme: system light dark",
-          "wordCount": 653,
+          "text": "Next.js by Vercel - The React Framework\nLatest\nThe framework for building agents\nFrameworks\nSvelte\nNuxt\nNitro\nSDKs\nAI SDK\nChat SDK\nFlags SDK\nUI SDK\nWorkflow SDK\nOther\nTurborepo\nshadcn/ui\nSWR\njust-bash\ndeepsec\nDocs\nLearn\nShowcase\nBlog\nTemplates\nDeploy\nSearch… ⌘K Ask AI Ask AI\nSearch… ⌘K\nDocs Learn Showcase Blog Templates Deploy GitHub Vercel OSS\nLatest\neve\nFrameworks\nSvelte\nNuxt\nNitro\nSDKs\nAI SDK\nChat SDK\nFlags SDK\nUI SDK\nWorkflow SDK\nOther\nTurborepo\nshadcn/ui\nSWR\njust-bash\ndeepsec\nSelect a display theme: system light dark\nThe React Framework for the Web\nUsed by the world's largest companies, Next.js enables you to create high-quality web applications with the power of React components.\n$ npx create-next-app@latest npx create-next-app@latest\nEverything you need to build great products on the web\nBuilt-in Optimizations → Automatic Image, Font, and Script Optimizations for improved UX and Core Web Vitals.\nDynamic HTML Streaming → Instantly stream UI from the server, integrated with the App Router and React Suspense.\nReact Server Components → Add components without sending additional client-side JavaScript. Built on the latest React features.\nData Fetching → Make your React component async and await your data. Next.js supports both server and client data fetching.\nCSS Support → Style your application with your favorite tools, including support for CSS Modules, Tailwind CSS, and popular community libraries.\nClient and Server Rendering → Flexible rendering and caching options, including Incremental Static Regeneration (ISR), on a per-page level.\nServer Actions → Run server code by calling a function. Skip the API. Then, easily revalidate cached data and update your UI in one network roundtrip.\nRoute Handlers → Build API endpoints to securely connect with third-party services for handling auth or listening for webhooks.\nProxy → Take control of the incoming request. Use code to define routing and access rules for authentication, experimentation, and internationalization.\nAdvanced Routing & Nested Layouts → Create routes using the file system, including support for more advanced routing patterns and UI layouts.\nNext.js 16 → The power of full-stack to the frontend.\nRead the release notes.\nBuilt on a foundation of fast, production-grade tooling\nReact → The library for web and native user interfaces. Next.js is built on the latest React features, including Server Components and Actions.\nTurbopack → An incremental bundler optimized for JavaScript and TypeScript, written in Rust, and built into Next.js.\nSpeedy Web Compiler → An extensible Rust-based platform for the next generation of fast developer tools, and can be used for both compilation and minification.\nThe framework of choice\nwhen it matters\nFor performance, efficiency and developer experience . Next.js is trusted by some of the biggest names on the web.\n“ It’s just a pity we didn’t go sooner. Next.js and Vercel make our developers happier, make us go to market quicker, and let us move with confidence. ”\nJonathan Lemon Software Engineering Manager\n“ With Next.js, we now consistently average 0.09 or lower for Cumulative Layout Shift, placing our site in the top tier for user experience and Core Web Vitals. ”\nSenior Software Engineer, Frontend\nGet started in seconds\nJumpstart your Next.js development with pre-built solutions from Vercel and our community.\nDeploy Now All templates\nNext.js Boilerplate A Next.js application and a Serverless Function API Route. examples/nextjs\nChatbot A full-featured, hackable Next.js AI chatbot built by Vercel. examples/chatbot\nPlatforms Starter Kit A template for site builders and low-code tools. vercel/platforms\nISR Blog Incremental Static Regeneration blog with Next.js and WordPress. examples/cms-wordpress\nNext.js Commerce Starter kit for high-performance ecommerce sites. vercel/commerce\nReady to deploy?\nGet started Learn Next.js\nGet started\nDocs Support Policy Learn Showcase Blog Team Analytics Next.js Conf Previews Evals\nMore\nNext.js Commerce Contact Sales Community GitHub Releases Telemetry Governance Ecosystem Working Group\nAbout Vercel\nAbout Vercel Next.js + Vercel Open Source Software GitHub Bluesky X\nLegal\nPrivacy Policy Cookie Preferences\nSubscribe to our newsletter\nSubscribe\nStay updated on new releases and features, guides, and case studies.\nSelect a display theme: system light dark",
+          "wordCount": 657,
           "robots": {
             "available": false,
             "allowed": true,
@@ -411,19 +485,21 @@
             "status": 404
           },
           "similarityToBaseline": 1,
-          "error": null
+          "error": null,
+          "server": "Vercel",
+          "mitigation": null
         },
         {
           "bot": "PerplexityBot",
           "status": 200,
           "finalUrl": "https://nextjs.org/",
           "redirects": [],
-          "durationMs": 49,
-          "htmlBytes": 262753,
+          "durationMs": 53,
+          "htmlBytes": 267932,
           "title": "Next.js by Vercel - The React Framework",
           "description": "Next.js by Vercel is the full-stack React framework for the web.",
-          "text": "Next.js by Vercel - The React Framework\nLatest\nThe framework for building agents\nFrameworks\nSvelte\nNuxt\nNitro\nSDKs\nAI SDK\nChat SDK\nFlags SDK\nWorkflow SDK\nOther\nTurborepo\nshadcn/ui\nSWR\njust-bash\ndeepsec\nDocs\nLearn\nShowcase\nBlog\nTemplates\nDeploy\nSearch… ⌘K Ask AI Ask AI\nSearch… ⌘K\nDocs Learn Showcase Blog Templates Deploy GitHub Vercel OSS\nLatest\neve\nFrameworks\nSvelte\nNuxt\nNitro\nSDKs\nAI SDK\nChat SDK\nFlags SDK\nWorkflow SDK\nOther\nTurborepo\nshadcn/ui\nSWR\njust-bash\ndeepsec\nSelect a display theme: system light dark\nThe React Framework for the Web\nUsed by the world's largest companies, Next.js enables you to create high-quality web applications with the power of React components.\n$ npx create-next-app@latest npx create-next-app@latest\nEverything you need to build great products on the web\nBuilt-in Optimizations → Automatic Image, Font, and Script Optimizations for improved UX and Core Web Vitals.\nDynamic HTML Streaming → Instantly stream UI from the server, integrated with the App Router and React Suspense.\nReact Server Components → Add components without sending additional client-side JavaScript. Built on the latest React features.\nData Fetching → Make your React component async and await your data. Next.js supports both server and client data fetching.\nCSS Support → Style your application with your favorite tools, including support for CSS Modules, Tailwind CSS, and popular community libraries.\nClient and Server Rendering → Flexible rendering and caching options, including Incremental Static Regeneration (ISR), on a per-page level.\nServer Actions → Run server code by calling a function. Skip the API. Then, easily revalidate cached data and update your UI in one network roundtrip.\nRoute Handlers → Build API endpoints to securely connect with third-party services for handling auth or listening for webhooks.\nProxy → Take control of the incoming request. Use code to define routing and access rules for authentication, experimentation, and internationalization.\nAdvanced Routing & Nested Layouts → Create routes using the file system, including support for more advanced routing patterns and UI layouts.\nNext.js 16 → The power of full-stack to the frontend.\nRead the release notes.\nBuilt on a foundation of fast, production-grade tooling\nReact → The library for web and native user interfaces. Next.js is built on the latest React features, including Server Components and Actions.\nTurbopack → An incremental bundler optimized for JavaScript and TypeScript, written in Rust, and built into Next.js.\nSpeedy Web Compiler → An extensible Rust-based platform for the next generation of fast developer tools, and can be used for both compilation and minification.\nThe framework of choice\nwhen it matters\nFor performance, efficiency and developer experience . Next.js is trusted by some of the biggest names on the web.\n“ It’s just a pity we didn’t go sooner. Next.js and Vercel make our developers happier, make us go to market quicker, and let us move with confidence. ”\nJonathan Lemon Software Engineering Manager\n“ With Next.js, we now consistently average 0.09 or lower for Cumulative Layout Shift, placing our site in the top tier for user experience and Core Web Vitals. ”\nSenior Software Engineer, Frontend\nGet started in seconds\nJumpstart your Next.js development with pre-built solutions from Vercel and our community.\nDeploy Now All templates\nNext.js Boilerplate A Next.js application and a Serverless Function API Route. examples/nextjs\nChatbot A full-featured, hackable Next.js AI chatbot built by Vercel. examples/chatbot\nPlatforms Starter Kit A template for site builders and low-code tools. vercel/platforms\nISR Blog Incremental Static Regeneration blog with Next.js and WordPress. examples/cms-wordpress\nNext.js Commerce Starter kit for high-performance ecommerce sites. vercel/commerce\nReady to deploy?\nGet started Learn Next.js\nGet started\nDocs Support Policy Learn Showcase Blog Team Analytics Next.js Conf Previews Evals\nMore\nNext.js Commerce Contact Sales Community GitHub Releases Telemetry Governance Ecosystem Working Group\nAbout Vercel\nAbout Vercel Next.js + Vercel Open Source Software GitHub Bluesky X\nLegal\nPrivacy Policy Cookie Preferences\nSubscribe to our newsletter\nSubscribe\nStay updated on new releases and features, guides, and case studies.\nSelect a display theme: system light dark",
-          "wordCount": 653,
+          "text": "Next.js by Vercel - The React Framework\nLatest\nThe framework for building agents\nFrameworks\nSvelte\nNuxt\nNitro\nSDKs\nAI SDK\nChat SDK\nFlags SDK\nUI SDK\nWorkflow SDK\nOther\nTurborepo\nshadcn/ui\nSWR\njust-bash\ndeepsec\nDocs\nLearn\nShowcase\nBlog\nTemplates\nDeploy\nSearch… ⌘K Ask AI Ask AI\nSearch… ⌘K\nDocs Learn Showcase Blog Templates Deploy GitHub Vercel OSS\nLatest\neve\nFrameworks\nSvelte\nNuxt\nNitro\nSDKs\nAI SDK\nChat SDK\nFlags SDK\nUI SDK\nWorkflow SDK\nOther\nTurborepo\nshadcn/ui\nSWR\njust-bash\ndeepsec\nSelect a display theme: system light dark\nThe React Framework for the Web\nUsed by the world's largest companies, Next.js enables you to create high-quality web applications with the power of React components.\n$ npx create-next-app@latest npx create-next-app@latest\nEverything you need to build great products on the web\nBuilt-in Optimizations → Automatic Image, Font, and Script Optimizations for improved UX and Core Web Vitals.\nDynamic HTML Streaming → Instantly stream UI from the server, integrated with the App Router and React Suspense.\nReact Server Components → Add components without sending additional client-side JavaScript. Built on the latest React features.\nData Fetching → Make your React component async and await your data. Next.js supports both server and client data fetching.\nCSS Support → Style your application with your favorite tools, including support for CSS Modules, Tailwind CSS, and popular community libraries.\nClient and Server Rendering → Flexible rendering and caching options, including Incremental Static Regeneration (ISR), on a per-page level.\nServer Actions → Run server code by calling a function. Skip the API. Then, easily revalidate cached data and update your UI in one network roundtrip.\nRoute Handlers → Build API endpoints to securely connect with third-party services for handling auth or listening for webhooks.\nProxy → Take control of the incoming request. Use code to define routing and access rules for authentication, experimentation, and internationalization.\nAdvanced Routing & Nested Layouts → Create routes using the file system, including support for more advanced routing patterns and UI layouts.\nNext.js 16 → The power of full-stack to the frontend.\nRead the release notes.\nBuilt on a foundation of fast, production-grade tooling\nReact → The library for web and native user interfaces. Next.js is built on the latest React features, including Server Components and Actions.\nTurbopack → An incremental bundler optimized for JavaScript and TypeScript, written in Rust, and built into Next.js.\nSpeedy Web Compiler → An extensible Rust-based platform for the next generation of fast developer tools, and can be used for both compilation and minification.\nThe framework of choice\nwhen it matters\nFor performance, efficiency and developer experience . Next.js is trusted by some of the biggest names on the web.\n“ It’s just a pity we didn’t go sooner. Next.js and Vercel make our developers happier, make us go to market quicker, and let us move with confidence. ”\nJonathan Lemon Software Engineering Manager\n“ With Next.js, we now consistently average 0.09 or lower for Cumulative Layout Shift, placing our site in the top tier for user experience and Core Web Vitals. ”\nSenior Software Engineer, Frontend\nGet started in seconds\nJumpstart your Next.js development with pre-built solutions from Vercel and our community.\nDeploy Now All templates\nNext.js Boilerplate A Next.js application and a Serverless Function API Route. examples/nextjs\nChatbot A full-featured, hackable Next.js AI chatbot built by Vercel. examples/chatbot\nPlatforms Starter Kit A template for site builders and low-code tools. vercel/platforms\nISR Blog Incremental Static Regeneration blog with Next.js and WordPress. examples/cms-wordpress\nNext.js Commerce Starter kit for high-performance ecommerce sites. vercel/commerce\nReady to deploy?\nGet started Learn Next.js\nGet started\nDocs Support Policy Learn Showcase Blog Team Analytics Next.js Conf Previews Evals\nMore\nNext.js Commerce Contact Sales Community GitHub Releases Telemetry Governance Ecosystem Working Group\nAbout Vercel\nAbout Vercel Next.js + Vercel Open Source Software GitHub Bluesky X\nLegal\nPrivacy Policy Cookie Preferences\nSubscribe to our newsletter\nSubscribe\nStay updated on new releases and features, guides, and case studies.\nSelect a display theme: system light dark",
+          "wordCount": 657,
           "robots": {
             "available": false,
             "allowed": true,
@@ -432,19 +508,21 @@
             "status": 404
           },
           "similarityToBaseline": 1,
-          "error": null
+          "error": null,
+          "server": "Vercel",
+          "mitigation": null
         },
         {
           "bot": "CCBot",
           "status": 200,
           "finalUrl": "https://nextjs.org/",
           "redirects": [],
-          "durationMs": 72,
-          "htmlBytes": 262753,
+          "durationMs": 49,
+          "htmlBytes": 267932,
           "title": "Next.js by Vercel - The React Framework",
           "description": "Next.js by Vercel is the full-stack React framework for the web.",
-          "text": "Next.js by Vercel - The React Framework\nLatest\nThe framework for building agents\nFrameworks\nSvelte\nNuxt\nNitro\nSDKs\nAI SDK\nChat SDK\nFlags SDK\nWorkflow SDK\nOther\nTurborepo\nshadcn/ui\nSWR\njust-bash\ndeepsec\nDocs\nLearn\nShowcase\nBlog\nTemplates\nDeploy\nSearch… ⌘K Ask AI Ask AI\nSearch… ⌘K\nDocs Learn Showcase Blog Templates Deploy GitHub Vercel OSS\nLatest\neve\nFrameworks\nSvelte\nNuxt\nNitro\nSDKs\nAI SDK\nChat SDK\nFlags SDK\nWorkflow SDK\nOther\nTurborepo\nshadcn/ui\nSWR\njust-bash\ndeepsec\nSelect a display theme: system light dark\nThe React Framework for the Web\nUsed by the world's largest companies, Next.js enables you to create high-quality web applications with the power of React components.\n$ npx create-next-app@latest npx create-next-app@latest\nEverything you need to build great products on the web\nBuilt-in Optimizations → Automatic Image, Font, and Script Optimizations for improved UX and Core Web Vitals.\nDynamic HTML Streaming → Instantly stream UI from the server, integrated with the App Router and React Suspense.\nReact Server Components → Add components without sending additional client-side JavaScript. Built on the latest React features.\nData Fetching → Make your React component async and await your data. Next.js supports both server and client data fetching.\nCSS Support → Style your application with your favorite tools, including support for CSS Modules, Tailwind CSS, and popular community libraries.\nClient and Server Rendering → Flexible rendering and caching options, including Incremental Static Regeneration (ISR), on a per-page level.\nServer Actions → Run server code by calling a function. Skip the API. Then, easily revalidate cached data and update your UI in one network roundtrip.\nRoute Handlers → Build API endpoints to securely connect with third-party services for handling auth or listening for webhooks.\nProxy → Take control of the incoming request. Use code to define routing and access rules for authentication, experimentation, and internationalization.\nAdvanced Routing & Nested Layouts → Create routes using the file system, including support for more advanced routing patterns and UI layouts.\nNext.js 16 → The power of full-stack to the frontend.\nRead the release notes.\nBuilt on a foundation of fast, production-grade tooling\nReact → The library for web and native user interfaces. Next.js is built on the latest React features, including Server Components and Actions.\nTurbopack → An incremental bundler optimized for JavaScript and TypeScript, written in Rust, and built into Next.js.\nSpeedy Web Compiler → An extensible Rust-based platform for the next generation of fast developer tools, and can be used for both compilation and minification.\nThe framework of choice\nwhen it matters\nFor performance, efficiency and developer experience . Next.js is trusted by some of the biggest names on the web.\n“ It’s just a pity we didn’t go sooner. Next.js and Vercel make our developers happier, make us go to market quicker, and let us move with confidence. ”\nJonathan Lemon Software Engineering Manager\n“ With Next.js, we now consistently average 0.09 or lower for Cumulative Layout Shift, placing our site in the top tier for user experience and Core Web Vitals. ”\nSenior Software Engineer, Frontend\nGet started in seconds\nJumpstart your Next.js development with pre-built solutions from Vercel and our community.\nDeploy Now All templates\nNext.js Boilerplate A Next.js application and a Serverless Function API Route. examples/nextjs\nChatbot A full-featured, hackable Next.js AI chatbot built by Vercel. examples/chatbot\nPlatforms Starter Kit A template for site builders and low-code tools. vercel/platforms\nISR Blog Incremental Static Regeneration blog with Next.js and WordPress. examples/cms-wordpress\nNext.js Commerce Starter kit for high-performance ecommerce sites. vercel/commerce\nReady to deploy?\nGet started Learn Next.js\nGet started\nDocs Support Policy Learn Showcase Blog Team Analytics Next.js Conf Previews Evals\nMore\nNext.js Commerce Contact Sales Community GitHub Releases Telemetry Governance Ecosystem Working Group\nAbout Vercel\nAbout Vercel Next.js + Vercel Open Source Software GitHub Bluesky X\nLegal\nPrivacy Policy Cookie Preferences\nSubscribe to our newsletter\nSubscribe\nStay updated on new releases and features, guides, and case studies.\nSelect a display theme: system light dark",
-          "wordCount": 653,
+          "text": "Next.js by Vercel - The React Framework\nLatest\nThe framework for building agents\nFrameworks\nSvelte\nNuxt\nNitro\nSDKs\nAI SDK\nChat SDK\nFlags SDK\nUI SDK\nWorkflow SDK\nOther\nTurborepo\nshadcn/ui\nSWR\njust-bash\ndeepsec\nDocs\nLearn\nShowcase\nBlog\nTemplates\nDeploy\nSearch… ⌘K Ask AI Ask AI\nSearch… ⌘K\nDocs Learn Showcase Blog Templates Deploy GitHub Vercel OSS\nLatest\neve\nFrameworks\nSvelte\nNuxt\nNitro\nSDKs\nAI SDK\nChat SDK\nFlags SDK\nUI SDK\nWorkflow SDK\nOther\nTurborepo\nshadcn/ui\nSWR\njust-bash\ndeepsec\nSelect a display theme: system light dark\nThe React Framework for the Web\nUsed by the world's largest companies, Next.js enables you to create high-quality web applications with the power of React components.\n$ npx create-next-app@latest npx create-next-app@latest\nEverything you need to build great products on the web\nBuilt-in Optimizations → Automatic Image, Font, and Script Optimizations for improved UX and Core Web Vitals.\nDynamic HTML Streaming → Instantly stream UI from the server, integrated with the App Router and React Suspense.\nReact Server Components → Add components without sending additional client-side JavaScript. Built on the latest React features.\nData Fetching → Make your React component async and await your data. Next.js supports both server and client data fetching.\nCSS Support → Style your application with your favorite tools, including support for CSS Modules, Tailwind CSS, and popular community libraries.\nClient and Server Rendering → Flexible rendering and caching options, including Incremental Static Regeneration (ISR), on a per-page level.\nServer Actions → Run server code by calling a function. Skip the API. Then, easily revalidate cached data and update your UI in one network roundtrip.\nRoute Handlers → Build API endpoints to securely connect with third-party services for handling auth or listening for webhooks.\nProxy → Take control of the incoming request. Use code to define routing and access rules for authentication, experimentation, and internationalization.\nAdvanced Routing & Nested Layouts → Create routes using the file system, including support for more advanced routing patterns and UI layouts.\nNext.js 16 → The power of full-stack to the frontend.\nRead the release notes.\nBuilt on a foundation of fast, production-grade tooling\nReact → The library for web and native user interfaces. Next.js is built on the latest React features, including Server Components and Actions.\nTurbopack → An incremental bundler optimized for JavaScript and TypeScript, written in Rust, and built into Next.js.\nSpeedy Web Compiler → An extensible Rust-based platform for the next generation of fast developer tools, and can be used for both compilation and minification.\nThe framework of choice\nwhen it matters\nFor performance, efficiency and developer experience . Next.js is trusted by some of the biggest names on the web.\n“ It’s just a pity we didn’t go sooner. Next.js and Vercel make our developers happier, make us go to market quicker, and let us move with confidence. ”\nJonathan Lemon Software Engineering Manager\n“ With Next.js, we now consistently average 0.09 or lower for Cumulative Layout Shift, placing our site in the top tier for user experience and Core Web Vitals. ”\nSenior Software Engineer, Frontend\nGet started in seconds\nJumpstart your Next.js development with pre-built solutions from Vercel and our community.\nDeploy Now All templates\nNext.js Boilerplate A Next.js application and a Serverless Function API Route. examples/nextjs\nChatbot A full-featured, hackable Next.js AI chatbot built by Vercel. examples/chatbot\nPlatforms Starter Kit A template for site builders and low-code tools. vercel/platforms\nISR Blog Incremental Static Regeneration blog with Next.js and WordPress. examples/cms-wordpress\nNext.js Commerce Starter kit for high-performance ecommerce sites. vercel/commerce\nReady to deploy?\nGet started Learn Next.js\nGet started\nDocs Support Policy Learn Showcase Blog Team Analytics Next.js Conf Previews Evals\nMore\nNext.js Commerce Contact Sales Community GitHub Releases Telemetry Governance Ecosystem Working Group\nAbout Vercel\nAbout Vercel Next.js + Vercel Open Source Software GitHub Bluesky X\nLegal\nPrivacy Policy Cookie Preferences\nSubscribe to our newsletter\nSubscribe\nStay updated on new releases and features, guides, and case studies.\nSelect a display theme: system light dark",
+          "wordCount": 657,
           "robots": {
             "available": false,
             "allowed": true,
@@ -453,19 +531,21 @@
             "status": 404
           },
           "similarityToBaseline": 1,
-          "error": null
+          "error": null,
+          "server": "Vercel",
+          "mitigation": null
         },
         {
           "bot": "Googlebot",
           "status": 200,
           "finalUrl": "https://nextjs.org/",
           "redirects": [],
-          "durationMs": 51,
-          "htmlBytes": 262753,
+          "durationMs": 41,
+          "htmlBytes": 267932,
           "title": "Next.js by Vercel - The React Framework",
           "description": "Next.js by Vercel is the full-stack React framework for the web.",
-          "text": "Next.js by Vercel - The React Framework\nLatest\nThe framework for building agents\nFrameworks\nSvelte\nNuxt\nNitro\nSDKs\nAI SDK\nChat SDK\nFlags SDK\nWorkflow SDK\nOther\nTurborepo\nshadcn/ui\nSWR\njust-bash\ndeepsec\nDocs\nLearn\nShowcase\nBlog\nTemplates\nDeploy\nSearch… ⌘K Ask AI Ask AI\nSearch… ⌘K\nDocs Learn Showcase Blog Templates Deploy GitHub Vercel OSS\nLatest\neve\nFrameworks\nSvelte\nNuxt\nNitro\nSDKs\nAI SDK\nChat SDK\nFlags SDK\nWorkflow SDK\nOther\nTurborepo\nshadcn/ui\nSWR\njust-bash\ndeepsec\nSelect a display theme: system light dark\nThe React Framework for the Web\nUsed by the world's largest companies, Next.js enables you to create high-quality web applications with the power of React components.\n$ npx create-next-app@latest npx create-next-app@latest\nEverything you need to build great products on the web\nBuilt-in Optimizations → Automatic Image, Font, and Script Optimizations for improved UX and Core Web Vitals.\nDynamic HTML Streaming → Instantly stream UI from the server, integrated with the App Router and React Suspense.\nReact Server Components → Add components without sending additional client-side JavaScript. Built on the latest React features.\nData Fetching → Make your React component async and await your data. Next.js supports both server and client data fetching.\nCSS Support → Style your application with your favorite tools, including support for CSS Modules, Tailwind CSS, and popular community libraries.\nClient and Server Rendering → Flexible rendering and caching options, including Incremental Static Regeneration (ISR), on a per-page level.\nServer Actions → Run server code by calling a function. Skip the API. Then, easily revalidate cached data and update your UI in one network roundtrip.\nRoute Handlers → Build API endpoints to securely connect with third-party services for handling auth or listening for webhooks.\nProxy → Take control of the incoming request. Use code to define routing and access rules for authentication, experimentation, and internationalization.\nAdvanced Routing & Nested Layouts → Create routes using the file system, including support for more advanced routing patterns and UI layouts.\nNext.js 16 → The power of full-stack to the frontend.\nRead the release notes.\nBuilt on a foundation of fast, production-grade tooling\nReact → The library for web and native user interfaces. Next.js is built on the latest React features, including Server Components and Actions.\nTurbopack → An incremental bundler optimized for JavaScript and TypeScript, written in Rust, and built into Next.js.\nSpeedy Web Compiler → An extensible Rust-based platform for the next generation of fast developer tools, and can be used for both compilation and minification.\nThe framework of choice\nwhen it matters\nFor performance, efficiency and developer experience . Next.js is trusted by some of the biggest names on the web.\n“ It’s just a pity we didn’t go sooner. Next.js and Vercel make our developers happier, make us go to market quicker, and let us move with confidence. ”\nJonathan Lemon Software Engineering Manager\n“ With Next.js, we now consistently average 0.09 or lower for Cumulative Layout Shift, placing our site in the top tier for user experience and Core Web Vitals. ”\nSenior Software Engineer, Frontend\nGet started in seconds\nJumpstart your Next.js development with pre-built solutions from Vercel and our community.\nDeploy Now All templates\nNext.js Boilerplate A Next.js application and a Serverless Function API Route. examples/nextjs\nChatbot A full-featured, hackable Next.js AI chatbot built by Vercel. examples/chatbot\nPlatforms Starter Kit A template for site builders and low-code tools. vercel/platforms\nISR Blog Incremental Static Regeneration blog with Next.js and WordPress. examples/cms-wordpress\nNext.js Commerce Starter kit for high-performance ecommerce sites. vercel/commerce\nReady to deploy?\nGet started Learn Next.js\nGet started\nDocs Support Policy Learn Showcase Blog Team Analytics Next.js Conf Previews Evals\nMore\nNext.js Commerce Contact Sales Community GitHub Releases Telemetry Governance Ecosystem Working Group\nAbout Vercel\nAbout Vercel Next.js + Vercel Open Source Software GitHub Bluesky X\nLegal\nPrivacy Policy Cookie Preferences\nSubscribe to our newsletter\nSubscribe\nStay updated on new releases and features, guides, and case studies.\nSelect a display theme: system light dark",
-          "wordCount": 653,
+          "text": "Next.js by Vercel - The React Framework\nLatest\nThe framework for building agents\nFrameworks\nSvelte\nNuxt\nNitro\nSDKs\nAI SDK\nChat SDK\nFlags SDK\nUI SDK\nWorkflow SDK\nOther\nTurborepo\nshadcn/ui\nSWR\njust-bash\ndeepsec\nDocs\nLearn\nShowcase\nBlog\nTemplates\nDeploy\nSearch… ⌘K Ask AI Ask AI\nSearch… ⌘K\nDocs Learn Showcase Blog Templates Deploy GitHub Vercel OSS\nLatest\neve\nFrameworks\nSvelte\nNuxt\nNitro\nSDKs\nAI SDK\nChat SDK\nFlags SDK\nUI SDK\nWorkflow SDK\nOther\nTurborepo\nshadcn/ui\nSWR\njust-bash\ndeepsec\nSelect a display theme: system light dark\nThe React Framework for the Web\nUsed by the world's largest companies, Next.js enables you to create high-quality web applications with the power of React components.\n$ npx create-next-app@latest npx create-next-app@latest\nEverything you need to build great products on the web\nBuilt-in Optimizations → Automatic Image, Font, and Script Optimizations for improved UX and Core Web Vitals.\nDynamic HTML Streaming → Instantly stream UI from the server, integrated with the App Router and React Suspense.\nReact Server Components → Add components without sending additional client-side JavaScript. Built on the latest React features.\nData Fetching → Make your React component async and await your data. Next.js supports both server and client data fetching.\nCSS Support → Style your application with your favorite tools, including support for CSS Modules, Tailwind CSS, and popular community libraries.\nClient and Server Rendering → Flexible rendering and caching options, including Incremental Static Regeneration (ISR), on a per-page level.\nServer Actions → Run server code by calling a function. Skip the API. Then, easily revalidate cached data and update your UI in one network roundtrip.\nRoute Handlers → Build API endpoints to securely connect with third-party services for handling auth or listening for webhooks.\nProxy → Take control of the incoming request. Use code to define routing and access rules for authentication, experimentation, and internationalization.\nAdvanced Routing & Nested Layouts → Create routes using the file system, including support for more advanced routing patterns and UI layouts.\nNext.js 16 → The power of full-stack to the frontend.\nRead the release notes.\nBuilt on a foundation of fast, production-grade tooling\nReact → The library for web and native user interfaces. Next.js is built on the latest React features, including Server Components and Actions.\nTurbopack → An incremental bundler optimized for JavaScript and TypeScript, written in Rust, and built into Next.js.\nSpeedy Web Compiler → An extensible Rust-based platform for the next generation of fast developer tools, and can be used for both compilation and minification.\nThe framework of choice\nwhen it matters\nFor performance, efficiency and developer experience . Next.js is trusted by some of the biggest names on the web.\n“ It’s just a pity we didn’t go sooner. Next.js and Vercel make our developers happier, make us go to market quicker, and let us move with confidence. ”\nJonathan Lemon Software Engineering Manager\n“ With Next.js, we now consistently average 0.09 or lower for Cumulative Layout Shift, placing our site in the top tier for user experience and Core Web Vitals. ”\nSenior Software Engineer, Frontend\nGet started in seconds\nJumpstart your Next.js development with pre-built solutions from Vercel and our community.\nDeploy Now All templates\nNext.js Boilerplate A Next.js application and a Serverless Function API Route. examples/nextjs\nChatbot A full-featured, hackable Next.js AI chatbot built by Vercel. examples/chatbot\nPlatforms Starter Kit A template for site builders and low-code tools. vercel/platforms\nISR Blog Incremental Static Regeneration blog with Next.js and WordPress. examples/cms-wordpress\nNext.js Commerce Starter kit for high-performance ecommerce sites. vercel/commerce\nReady to deploy?\nGet started Learn Next.js\nGet started\nDocs Support Policy Learn Showcase Blog Team Analytics Next.js Conf Previews Evals\nMore\nNext.js Commerce Contact Sales Community GitHub Releases Telemetry Governance Ecosystem Working Group\nAbout Vercel\nAbout Vercel Next.js + Vercel Open Source Software GitHub Bluesky X\nLegal\nPrivacy Policy Cookie Preferences\nSubscribe to our newsletter\nSubscribe\nStay updated on new releases and features, guides, and case studies.\nSelect a display theme: system light dark",
+          "wordCount": 657,
           "robots": {
             "available": false,
             "allowed": true,
@@ -474,19 +554,21 @@
             "status": 404
           },
           "similarityToBaseline": 1,
-          "error": null
+          "error": null,
+          "server": "Vercel",
+          "mitigation": null
         },
         {
           "bot": "meta-externalagent",
           "status": 200,
           "finalUrl": "https://nextjs.org/",
           "redirects": [],
-          "durationMs": 53,
-          "htmlBytes": 262753,
+          "durationMs": 59,
+          "htmlBytes": 267932,
           "title": "Next.js by Vercel - The React Framework",
           "description": "Next.js by Vercel is the full-stack React framework for the web.",
-          "text": "Next.js by Vercel - The React Framework\nLatest\nThe framework for building agents\nFrameworks\nSvelte\nNuxt\nNitro\nSDKs\nAI SDK\nChat SDK\nFlags SDK\nWorkflow SDK\nOther\nTurborepo\nshadcn/ui\nSWR\njust-bash\ndeepsec\nDocs\nLearn\nShowcase\nBlog\nTemplates\nDeploy\nSearch… ⌘K Ask AI Ask AI\nSearch… ⌘K\nDocs Learn Showcase Blog Templates Deploy GitHub Vercel OSS\nLatest\neve\nFrameworks\nSvelte\nNuxt\nNitro\nSDKs\nAI SDK\nChat SDK\nFlags SDK\nWorkflow SDK\nOther\nTurborepo\nshadcn/ui\nSWR\njust-bash\ndeepsec\nSelect a display theme: system light dark\nThe React Framework for the Web\nUsed by the world's largest companies, Next.js enables you to create high-quality web applications with the power of React components.\n$ npx create-next-app@latest npx create-next-app@latest\nEverything you need to build great products on the web\nBuilt-in Optimizations → Automatic Image, Font, and Script Optimizations for improved UX and Core Web Vitals.\nDynamic HTML Streaming → Instantly stream UI from the server, integrated with the App Router and React Suspense.\nReact Server Components → Add components without sending additional client-side JavaScript. Built on the latest React features.\nData Fetching → Make your React component async and await your data. Next.js supports both server and client data fetching.\nCSS Support → Style your application with your favorite tools, including support for CSS Modules, Tailwind CSS, and popular community libraries.\nClient and Server Rendering → Flexible rendering and caching options, including Incremental Static Regeneration (ISR), on a per-page level.\nServer Actions → Run server code by calling a function. Skip the API. Then, easily revalidate cached data and update your UI in one network roundtrip.\nRoute Handlers → Build API endpoints to securely connect with third-party services for handling auth or listening for webhooks.\nProxy → Take control of the incoming request. Use code to define routing and access rules for authentication, experimentation, and internationalization.\nAdvanced Routing & Nested Layouts → Create routes using the file system, including support for more advanced routing patterns and UI layouts.\nNext.js 16 → The power of full-stack to the frontend.\nRead the release notes.\nBuilt on a foundation of fast, production-grade tooling\nReact → The library for web and native user interfaces. Next.js is built on the latest React features, including Server Components and Actions.\nTurbopack → An incremental bundler optimized for JavaScript and TypeScript, written in Rust, and built into Next.js.\nSpeedy Web Compiler → An extensible Rust-based platform for the next generation of fast developer tools, and can be used for both compilation and minification.\nThe framework of choice\nwhen it matters\nFor performance, efficiency and developer experience . Next.js is trusted by some of the biggest names on the web.\n“ It’s just a pity we didn’t go sooner. Next.js and Vercel make our developers happier, make us go to market quicker, and let us move with confidence. ”\nJonathan Lemon Software Engineering Manager\n“ With Next.js, we now consistently average 0.09 or lower for Cumulative Layout Shift, placing our site in the top tier for user experience and Core Web Vitals. ”\nSenior Software Engineer, Frontend\nGet started in seconds\nJumpstart your Next.js development with pre-built solutions from Vercel and our community.\nDeploy Now All templates\nNext.js Boilerplate A Next.js application and a Serverless Function API Route. examples/nextjs\nChatbot A full-featured, hackable Next.js AI chatbot built by Vercel. examples/chatbot\nPlatforms Starter Kit A template for site builders and low-code tools. vercel/platforms\nISR Blog Incremental Static Regeneration blog with Next.js and WordPress. examples/cms-wordpress\nNext.js Commerce Starter kit for high-performance ecommerce sites. vercel/commerce\nReady to deploy?\nGet started Learn Next.js\nGet started\nDocs Support Policy Learn Showcase Blog Team Analytics Next.js Conf Previews Evals\nMore\nNext.js Commerce Contact Sales Community GitHub Releases Telemetry Governance Ecosystem Working Group\nAbout Vercel\nAbout Vercel Next.js + Vercel Open Source Software GitHub Bluesky X\nLegal\nPrivacy Policy Cookie Preferences\nSubscribe to our newsletter\nSubscribe\nStay updated on new releases and features, guides, and case studies.\nSelect a display theme: system light dark",
-          "wordCount": 653,
+          "text": "Next.js by Vercel - The React Framework\nLatest\nThe framework for building agents\nFrameworks\nSvelte\nNuxt\nNitro\nSDKs\nAI SDK\nChat SDK\nFlags SDK\nUI SDK\nWorkflow SDK\nOther\nTurborepo\nshadcn/ui\nSWR\njust-bash\ndeepsec\nDocs\nLearn\nShowcase\nBlog\nTemplates\nDeploy\nSearch… ⌘K Ask AI Ask AI\nSearch… ⌘K\nDocs Learn Showcase Blog Templates Deploy GitHub Vercel OSS\nLatest\neve\nFrameworks\nSvelte\nNuxt\nNitro\nSDKs\nAI SDK\nChat SDK\nFlags SDK\nUI SDK\nWorkflow SDK\nOther\nTurborepo\nshadcn/ui\nSWR\njust-bash\ndeepsec\nSelect a display theme: system light dark\nThe React Framework for the Web\nUsed by the world's largest companies, Next.js enables you to create high-quality web applications with the power of React components.\n$ npx create-next-app@latest npx create-next-app@latest\nEverything you need to build great products on the web\nBuilt-in Optimizations → Automatic Image, Font, and Script Optimizations for improved UX and Core Web Vitals.\nDynamic HTML Streaming → Instantly stream UI from the server, integrated with the App Router and React Suspense.\nReact Server Components → Add components without sending additional client-side JavaScript. Built on the latest React features.\nData Fetching → Make your React component async and await your data. Next.js supports both server and client data fetching.\nCSS Support → Style your application with your favorite tools, including support for CSS Modules, Tailwind CSS, and popular community libraries.\nClient and Server Rendering → Flexible rendering and caching options, including Incremental Static Regeneration (ISR), on a per-page level.\nServer Actions → Run server code by calling a function. Skip the API. Then, easily revalidate cached data and update your UI in one network roundtrip.\nRoute Handlers → Build API endpoints to securely connect with third-party services for handling auth or listening for webhooks.\nProxy → Take control of the incoming request. Use code to define routing and access rules for authentication, experimentation, and internationalization.\nAdvanced Routing & Nested Layouts → Create routes using the file system, including support for more advanced routing patterns and UI layouts.\nNext.js 16 → The power of full-stack to the frontend.\nRead the release notes.\nBuilt on a foundation of fast, production-grade tooling\nReact → The library for web and native user interfaces. Next.js is built on the latest React features, including Server Components and Actions.\nTurbopack → An incremental bundler optimized for JavaScript and TypeScript, written in Rust, and built into Next.js.\nSpeedy Web Compiler → An extensible Rust-based platform for the next generation of fast developer tools, and can be used for both compilation and minification.\nThe framework of choice\nwhen it matters\nFor performance, efficiency and developer experience . Next.js is trusted by some of the biggest names on the web.\n“ It’s just a pity we didn’t go sooner. Next.js and Vercel make our developers happier, make us go to market quicker, and let us move with confidence. ”\nJonathan Lemon Software Engineering Manager\n“ With Next.js, we now consistently average 0.09 or lower for Cumulative Layout Shift, placing our site in the top tier for user experience and Core Web Vitals. ”\nSenior Software Engineer, Frontend\nGet started in seconds\nJumpstart your Next.js development with pre-built solutions from Vercel and our community.\nDeploy Now All templates\nNext.js Boilerplate A Next.js application and a Serverless Function API Route. examples/nextjs\nChatbot A full-featured, hackable Next.js AI chatbot built by Vercel. examples/chatbot\nPlatforms Starter Kit A template for site builders and low-code tools. vercel/platforms\nISR Blog Incremental Static Regeneration blog with Next.js and WordPress. examples/cms-wordpress\nNext.js Commerce Starter kit for high-performance ecommerce sites. vercel/commerce\nReady to deploy?\nGet started Learn Next.js\nGet started\nDocs Support Policy Learn Showcase Blog Team Analytics Next.js Conf Previews Evals\nMore\nNext.js Commerce Contact Sales Community GitHub Releases Telemetry Governance Ecosystem Working Group\nAbout Vercel\nAbout Vercel Next.js + Vercel Open Source Software GitHub Bluesky X\nLegal\nPrivacy Policy Cookie Preferences\nSubscribe to our newsletter\nSubscribe\nStay updated on new releases and features, guides, and case studies.\nSelect a display theme: system light dark",
+          "wordCount": 657,
           "robots": {
             "available": false,
             "allowed": true,
@@ -495,19 +577,21 @@
             "status": 404
           },
           "similarityToBaseline": 1,
-          "error": null
+          "error": null,
+          "server": "Vercel",
+          "mitigation": null
         }
       ],
       "render": {
         "ok": true,
         "error": null,
-        "text": "Docs\nLearn\nShowcase\nBlog\nTemplates\nDeploy\nSearch…\n⌘K\nAsk AI\nThe React Framework for the Web\nUsed by the world's largest companies, Next.js enables you to create high-quality web applications with the power of React components.\n$\nnpx create-next-app@latest\nEverything you need to build great products on the web\nBuilt-in Optimizations\n→\nAutomatic Image, Font, and Script Optimizations for improved UX and Core Web Vitals.\nDynamic HTML Streaming\n→\nInstantly stream UI from the server, integrated with the App Router and React Suspense.\nReact Server Components\n→\nAdd components without sending additional client-side JavaScript. Built on the latest React features.\nData Fetching\n→\nMake your React component async and await your data. Next.js supports both server and client data fetching.\nCSS Support\n→\nStyle your application with your favorite tools, including support for CSS Modules, Tailwind CSS, and popular community libraries.\nClient and Server Rendering\n→\nFlexible rendering and caching options, including Incremental Static Regeneration (ISR), on a per-page level.\nServer Actions\n→\nRun server code by calling a function. Skip the API. Then, easily revalidate cached data and update your UI in one network roundtrip.\nRoute Handlers\n→\nBuild API endpoints to securely connect with third-party services for handling auth or listening for webhooks.\nProxy\n→\nTake control of the incoming request. Use code to define routing and access rules for authentication, experimentation, and internationalization.\nAdvanced Routing & Nested Layouts\n→\nCreate routes using the file system, including support for more advanced routing patterns and UI layouts.\nNext.js 16\n→\nThe power of full-stack to the frontend.\nRead the release notes.\nBuilt on a foundation of fast, production-grade tooling\nReact\n→\nThe library for web and native user interfaces. Next.js is built on the latest React features, including Server Components and Actions.\nTurbopack\n→\nAn incremental bundler optimized for JavaScript and TypeScript, written in Rust, and built into Next.js.\nSpeedy Web Compiler\n→\nAn extensible Rust-based platform for the next generation of fast developer tools, and can be used for both compilation and minification.\nThe framework of choice\nwhen it matters\n\nFor performance, efficiency and developer experience. Next.js is trusted by some of the biggest names on the web.\n\n“It’s just a pity we didn’t go sooner. Next.js and Vercel make our developers happier, make us go to market quicker, and let us move with confidence.”\nJonathan Lemon\nSoftware Engineering Manager\n“With Next.js, we now consistently average 0.09 or lower for Cumulative Layout Shift, placing our site in the top tier for user experience and Core Web Vitals.”\nSenior Software Engineer, Frontend\nGet started in seconds\n\nJumpstart your Next.js development with pre-built solutions from Vercel and our community.\n\nDeploy Now\nAll templates\nNext.js Boilerplate\nA Next.js application and a Serverless Function API Route.\nexamples/nextjs\nChatbot\nA full-featured, hackable Next.js AI chatbot built by Vercel.\nexamples/chatbot\nPlatforms Starter Kit\nA template for site builders and low-code tools.\nvercel/platforms\nISR Blog\nIncremental Static Regeneration blog with Next.js and WordPress.\nexamples/cms-wordpress\nNext.js Commerce\nStarter kit for high-performance ecommerce sites.\nvercel/commerce\nReady to deploy?\nGet started\nLearn Next.js\nGet started\nDocs\nSupport Policy\nLearn\nShowcase\nBlog\nTeam\nAnalytics\nNext.js Conf\nPreviews\nEvals\nMore\nNext.js Commerce\nContact Sales\nCommunity\nGitHub\nReleases\nTelemetry\nGovernance\nEcosystem Working Group\nAbout Vercel\nAbout Vercel\nNext.js + Vercel\nOpen Source Software\nGitHub\nBluesky\nX\nLegal\nPrivacy Policy\nCookie Preferences\nSubscribe to our newsletter\nSubscribe\n\nStay updated on new releases and features, guides, and case studies.\n\nSelect a display theme:\nsystem\nlight\ndark\nThis site uses tracking technologies. You may opt in or opt out of the use of these technologies.\nDeny\nAccept all\nConsent Settings",
+        "text": "Docs\nLearn\nShowcase\nBlog\nTemplates\nDeploy\nSearch…\n⌘K\nAsk AI\nThe React Framework for the Web\nUsed by the world's largest companies, Next.js enables you to create high-quality web applications with the power of React components.\n$\nnpx create-next-app@latest\nEverything you need to build great products on the web\nBuilt-in Optimizations\n→\nAutomatic Image, Font, and Script Optimizations for improved UX and Core Web Vitals.\nDynamic HTML Streaming\n→\nInstantly stream UI from the server, integrated with the App Router and React Suspense.\nReact Server Components\n→\nAdd components without sending additional client-side JavaScript. Built on the latest React features.\nData Fetching\n→\nMake your React component async and await your data. Next.js supports both server and client data fetching.\nCSS Support\n→\nStyle your application with your favorite tools, including support for CSS Modules, Tailwind CSS, and popular community libraries.\nClient and Server Rendering\n→\nFlexible rendering and caching options, including Incremental Static Regeneration (ISR), on a per-page level.\nServer Actions\n→\nRun server code by calling a function. Skip the API. Then, easily revalidate cached data and update your UI in one network roundtrip.\nRoute Handlers\n→\nBuild API endpoints to securely connect with third-party services for handling auth or listening for webhooks.\nProxy\n→\nTake control of the incoming request. Use code to define routing and access rules for authentication, experimentation, and internationalization.\nAdvanced Routing & Nested Layouts\n→\nCreate routes using the file system, including support for more advanced routing patterns and UI layouts.\nNext.js 16\n→\nThe power of full-stack to the frontend.\nRead the release notes.\nBuilt on a foundation of fast, production-grade tooling\nReact\n→\nThe library for web and native user interfaces. Next.js is built on the latest React features, including Server Components and Actions.\nTurbopack\n→\nAn incremental bundler optimized for JavaScript and TypeScript, written in Rust, and built into Next.js.\nSpeedy Web Compiler\n→\nAn extensible Rust-based platform for the next generation of fast developer tools, and can be used for both compilation and minification.\nThe framework of choice\nwhen it matters\n\nFor performance, efficiency and developer experience. Next.js is trusted by some of the biggest names on the web.\n\n“It’s just a pity we didn’t go sooner. Next.js and Vercel make our developers happier, make us go to market quicker, and let us move with confidence.”\nJonathan Lemon\nSoftware Engineering Manager\n“With Next.js, we now consistently average 0.09 or lower for Cumulative Layout Shift, placing our site in the top tier for user experience and Core Web Vitals.”\nSenior Software Engineer, Frontend\nGet started in seconds\n\nJumpstart your Next.js development with pre-built solutions from Vercel and our community.\n\nDeploy Now\nAll templates\nNext.js Boilerplate\nA Next.js application and a Serverless Function API Route.\nexamples/nextjs\nChatbot\nA full-featured, hackable Next.js AI chatbot built by Vercel.\nexamples/chatbot\nPlatforms Starter Kit\nA template for site builders and low-code tools.\nvercel/platforms\nISR Blog\nIncremental Static Regeneration blog with Next.js and WordPress.\nexamples/cms-wordpress\nNext.js Commerce\nStarter kit for high-performance ecommerce sites.\nvercel/commerce\nReady to deploy?\nGet started\nLearn Next.js\nGet started\nDocs\nSupport Policy\nLearn\nShowcase\nBlog\nTeam\nAnalytics\nNext.js Conf\nPreviews\nEvals\nMore\nNext.js Commerce\nContact Sales\nCommunity\nGitHub\nReleases\nTelemetry\nGovernance\nEcosystem Working Group\nAbout Vercel\nAbout Vercel\nNext.js + Vercel\nOpen Source Software\nGitHub\nBluesky\nX\nLegal\nPrivacy Policy\nCookie Preferences\n\nSubscribe to our newsletter\n\nSubscribe\n\nStay updated on new releases and features, guides, and case studies.\n\nSelect a display theme:\nsystem\nlight\ndark\nThis site uses tracking technologies. You may opt in or opt out of the use of these technologies.\nDeny\nAccept all\nConsent Settings",
         "wordCount": 596,
         "title": "Next.js by Vercel - The React Framework"
       },
       "jsOnly": {
         "renderedWords": 619,
-        "rawWords": 678,
+        "rawWords": 682,
         "missingWords": 18,
         "ratio": 0,
         "sample": [
@@ -575,7 +659,9 @@
         "signals": [],
         "trainAi": null,
         "source": null,
-        "malformed": []
+        "malformed": [],
+        "unknownCategories": [],
+        "unknownValues": []
       },
       "advice": []
     }
@@ -602,7 +688,9 @@
   "counts": {
     "ok": 8,
     "js-dependent": 8,
+    "ua-generic": 0,
     "cloaked": 0,
+    "challenged": 0,
     "robots-blocked": 0,
     "ua-blocked": 0,
     "error": 0

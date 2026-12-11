@@ -28,7 +28,7 @@ td{border-bottom:1px solid var(--line);padding:7px 8px 7px 0;vertical-align:top}
 tr:last-child td{border-bottom:none}
 .badge{display:inline-block;border-radius:6px;padding:1px 8px;font-size:12px;font-weight:600;white-space:nowrap}
 .v-ok{color:var(--ok);background:var(--okbg)}
-.v-js-dependent,.v-cloaked{color:var(--warn);background:var(--warnbg)}
+.v-js-dependent,.v-cloaked,.v-challenged{color:var(--warn);background:var(--warnbg)}
 .v-robots-blocked{color:var(--info);background:var(--infobg)}
 .v-ua-blocked,.v-error{color:var(--bad);background:var(--badbg)}
 .reason{color:var(--muted);font-size:13px}
@@ -39,18 +39,35 @@ tr:last-child td{border-bottom:none}
 details{margin:0 0 14px;font-size:14px}
 summary{cursor:pointer;color:var(--muted)}
 code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;overflow-wrap:anywhere}
+@media (max-width:520px){
+main{padding:20px 14px 40px}
+.page{padding:14px 12px 4px}
+h1{font-size:22px}
+table,tbody{display:block}
+thead{display:none}
+tr{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:6px;padding:10px 0}
+td{border:none;padding:0}
+td:nth-child(1){order:0;flex:0 0 auto}
+td:nth-child(4){order:1}
+td:nth-child(2){order:2;color:var(--muted);font-size:12px}
+td:nth-child(2)::before{content:"HTTP "}
+td:nth-child(3){display:none}
+td:nth-child(5){order:4;flex:1 0 100%;display:block;margin-top:4px}
+.badge{padding:1px 5px;font-size:11px}
+.reason{font-size:12px}
+}
 footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding-top:16px;margin-top:8px}
 </style>
 </head>
 <body>
 <main>
-<h1>botglass 0.4.0</h1>
-<p class="sub">2 page(s) fetched as a browser and as 8 crawlers · render on · 2026-11-04T19:21:37.410Z</p>
+<h1>botglass 0.4.12</h1>
+<p class="sub">2 page(s) fetched as a browser and as 8 crawlers · render on · 2026-12-11T09:22:59.963Z</p>
 <ul class="counts"><li>8 × <span class="badge v-ok" title="server-rendered and allowed">ok</span></li><li>8 × <span class="badge v-js-dependent" title="content needs JavaScript, which this crawler does not run">js-dependent</span></li></ul>
 <p class="meta">Gate: passed (no failing verdicts).</p>
 <section class="page">
   <h2><a href="https://excalidraw.com/">https://excalidraw.com/</a></h2>
-  <p class="meta">HTTP 200 · 3 words in the raw HTML · rendered 80 words · checked 2026-11-04T19:21:43.665Z</p>
+  <p class="meta">HTTP 200 · 3 words in the raw HTML · rendered 80 words · checked 2026-12-11T09:23:05.321Z</p>
   <table>
     <thead><tr><th>crawler</th><th>status</th><th>words</th><th>verdict</th><th>why</th></tr></thead>
     <tbody>
@@ -75,18 +92,18 @@ footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);paddin
 </section>
 <section class="page">
   <h2><a href="https://nextjs.org/">https://nextjs.org/</a></h2>
-  <p class="meta">HTTP 200 · 653 words in the raw HTML · rendered 619 words · checked 2026-11-04T19:21:50.161Z</p>
+  <p class="meta">HTTP 200 · 657 words in the raw HTML · rendered 619 words · checked 2026-12-11T09:23:11.809Z</p>
   <table>
     <thead><tr><th>crawler</th><th>status</th><th>words</th><th>verdict</th><th>why</th></tr></thead>
     <tbody>
-<tr><td><code>GPTBot</code></td><td>200</td><td>653</td><td><span class="badge v-ok" title="server-rendered and allowed">ok</span></td><td class="reason">server-rendered content, bot allowed</td></tr>
-<tr><td><code>OAI-SearchBot</code></td><td>200</td><td>653</td><td><span class="badge v-ok" title="server-rendered and allowed">ok</span></td><td class="reason">server-rendered content, bot allowed</td></tr>
-<tr><td><code>ChatGPT-User</code></td><td>200</td><td>653</td><td><span class="badge v-ok" title="server-rendered and allowed">ok</span></td><td class="reason">server-rendered content, bot allowed</td></tr>
-<tr><td><code>ClaudeBot</code></td><td>200</td><td>653</td><td><span class="badge v-ok" title="server-rendered and allowed">ok</span></td><td class="reason">server-rendered content, bot allowed</td></tr>
-<tr><td><code>PerplexityBot</code></td><td>200</td><td>653</td><td><span class="badge v-ok" title="server-rendered and allowed">ok</span></td><td class="reason">server-rendered content, bot allowed</td></tr>
-<tr><td><code>CCBot</code></td><td>200</td><td>653</td><td><span class="badge v-ok" title="server-rendered and allowed">ok</span></td><td class="reason">server-rendered content, bot allowed</td></tr>
-<tr><td><code>Googlebot</code></td><td>200</td><td>653</td><td><span class="badge v-ok" title="server-rendered and allowed">ok</span></td><td class="reason">server-rendered content, bot allowed</td></tr>
-<tr><td><code>meta-externalagent</code></td><td>200</td><td>653</td><td><span class="badge v-ok" title="server-rendered and allowed">ok</span></td><td class="reason">server-rendered content, bot allowed</td></tr>
+<tr><td><code>GPTBot</code></td><td>200</td><td>657</td><td><span class="badge v-ok" title="server-rendered and allowed">ok</span></td><td class="reason">server-rendered content, bot allowed</td></tr>
+<tr><td><code>OAI-SearchBot</code></td><td>200</td><td>657</td><td><span class="badge v-ok" title="server-rendered and allowed">ok</span></td><td class="reason">server-rendered content, bot allowed</td></tr>
+<tr><td><code>ChatGPT-User</code></td><td>200</td><td>657</td><td><span class="badge v-ok" title="server-rendered and allowed">ok</span></td><td class="reason">server-rendered content, bot allowed</td></tr>
+<tr><td><code>ClaudeBot</code></td><td>200</td><td>657</td><td><span class="badge v-ok" title="server-rendered and allowed">ok</span></td><td class="reason">server-rendered content, bot allowed</td></tr>
+<tr><td><code>PerplexityBot</code></td><td>200</td><td>657</td><td><span class="badge v-ok" title="server-rendered and allowed">ok</span></td><td class="reason">server-rendered content, bot allowed</td></tr>
+<tr><td><code>CCBot</code></td><td>200</td><td>657</td><td><span class="badge v-ok" title="server-rendered and allowed">ok</span></td><td class="reason">server-rendered content, bot allowed</td></tr>
+<tr><td><code>Googlebot</code></td><td>200</td><td>657</td><td><span class="badge v-ok" title="server-rendered and allowed">ok</span></td><td class="reason">server-rendered content, bot allowed</td></tr>
+<tr><td><code>meta-externalagent</code></td><td>200</td><td>657</td><td><span class="badge v-ok" title="server-rendered and allowed">ok</span></td><td class="reason">server-rendered content, bot allowed</td></tr>
     </tbody>
   </table>
   <ul class="findings">
@@ -98,7 +115,7 @@ footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);paddin
 <footer>
 Verdicts are heuristics unless marked otherwise: <strong>js-dependent</strong> compares the raw HTML with a
 rendered DOM, <strong>cloaked</strong> compares word similarity against a plain-browser fetch. User-Agent strings
-are published by each vendor and dated in the README. Generated 2026-11-04T19:21:50.161Z.
+are published by each vendor and dated in the README. Generated 2026-12-11T09:23:11.809Z.
 <p><a href="./ai-access-index/">AI Access Index</a> — what the top 300 sites tell AI crawlers, measured with this tool.</p>
 </footer>
 </main>
