@@ -16,6 +16,9 @@ test("saved index renders scoped correction without inventing new measurements",
     assert.match(html, /not a measurement of overall adoption/);
     assert.match(html, /allowing retrieval while declining training is valid, not a contradiction/);
     assert.match(html, /raw robots.txt bodies were not retained/);
+    assert.match(html, /This is the first edition, from November/);
+    assert.match(html, /href="https:\/\/yardwork\.dev\/data\/ai-access-index"/);
+    assert.match(html, /Their shares are not comparable/);
     assert.doesNotMatch(html, /<span>declare a Content-Usage preference<\/span>/);
     assert.doesNotMatch(html, /usually CDN or API hosts/);
     assert.equal(await readFile(saved, "utf8"), before, "rendering must not rewrite historical data");

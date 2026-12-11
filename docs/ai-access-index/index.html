@@ -17,11 +17,19 @@ th{font-weight:600;color:var(--dim);font-size:.8rem;text-transform:uppercase;let
 .bar{background:var(--line);height:.5rem;border-radius:.25rem;min-width:6rem}
 .bar span{display:block;height:100%;background:var(--accent);border-radius:.25rem}
 code{font-size:.9em}
+.note{border-left:3px solid var(--accent);padding:.2rem 0 .2rem 1rem;margin:0 0 2rem}
+.note p{margin:.35rem 0;font-size:.95rem;color:var(--dim)}
+.note p:first-child{color:var(--fg)}
 footer{margin-top:3rem;color:var(--dim);font-size:.85rem}
 .scroll{overflow-x:auto}
 </style></head><body>
 <h1>AI Access Index</h1>
 <p class="lede">What the 300 most-visited domains on the web tell AI crawlers, measured on 2026-11-04. Sample: Tranco, 164 robots.txt files answered.</p>
+
+<div class="note">
+  <p><strong>This is the first edition, from November.</strong> The current index is the <a href="https://yardwork.dev/data/ai-access-index">AI Access Index at yardwork.dev</a>: named companies drawn from seven stock indices, with each homepage's live answer to a browser and to a request that names an AI crawler, next to its robots.txt row.</p>
+  <p>The two pages answer different questions over different populations — the most-visited domains worldwide here, named listed companies there — and this edition counts every AI crawler together, including meta-externalagent. Their shares are not comparable.</p>
+</div>
 
 <div class="big">
   <div><b>28%</b><span>of retrieved robots responses block at least one measured AI crawler</span></div>
