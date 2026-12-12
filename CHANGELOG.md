@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.4.13 — 2026-12-13
+
+- **"The URL itself fails" now means what it says, and the three causes behind it are told apart.**
+  Auditing 45 real sites: stackoverflow.com answers the crawler **402** (its "pay to crawl" code) and a
+  plain request **403**, and 0.4.12 printed *"the URL itself fails"* — false, because a browser loads
+  the page normally. Now a 404/410 on both sides says the page does not exist, a 5xx on both says the
+  server failed, and any other 4xx on both says the edge refused both. 402 counts as a refusal, because
+  sites use it deliberately to refuse crawlers.
+- **Transport failures are named, not pasted.** ebay.de drops the HTTP/2 stream for crawlers, and the
+  report carried *"Stream closed with error code NGHTTP2_INTERNAL_ERROR ERR_HTTP2_STREAM_ERROR"*. It
+  now reads *"the connection was closed mid-response (HTTP/2 stream error)"*, and the fix line follows
+  the measured cause instead of always saying *"fix reachability, TLS or the redirect chain"* — advice
+  that sent people to inspect certificates when an edge had dropped the connection.
+- Evidence: the same 45-site sweep before and after — raw error text in verdicts **8 → 0**, "the URL
+  itself fails" **10 → 0**; 223 tests.
+
 ## 0.4.12 — 2026-12-10
 
 - **A gated page is not a thin page.** A challenge page is three or four words by design, and the
