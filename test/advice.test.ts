@@ -229,6 +229,26 @@ test("the failure reason travels into the fix line", () => {
  * stalls mid-body has failed the fetch, and the fix line must say so rather
  * than blaming the edge for a page the browser never got either.
  */
+/**
+ * ebay.de answers crawlers by dropping the HTTP/2 stream. 0.4.12 pasted the raw
+ * code into the verdict and then told the owner to "fix reachability, TLS or the
+ * redirect chain" — three things that were not wrong.
+ */
+test("a dropped HTTP/2 stream is named, and TLS is not blamed", () => {
+  const page = makePage({
+    verdicts: [["GPTBot", "error"]],
+    botStatuses: { GPTBot: null },
+    botErrors: {
+      GPTBot:
+        "the connection was closed mid-response (HTTP/2 stream error): something in front of the origin dropped it",
+    },
+  });
+  const advice = adviceForPage(page).join("\n");
+  assert.match(advice, /closed mid-response/);
+  assert.match(advice, /bot rules and HTTP\/2 handling/);
+  assert.doesNotMatch(advice, /TLS|redirect chain/);
+});
+
 test("a bot whose body never finished is a failed request, not an HTTP answer", () => {
   const page = makePage({
     httpStatus: 200,
@@ -239,6 +259,7 @@ test("a bot whose body never finished is a failed request, not an HTTP answer", 
   });
   page.bots[0]!.error = "no answer within 1s";
   const advice = adviceForPage(page).join("\n");
-  assert.match(advice, /request failed for GPTBot/);
+  assert.match(advice, /GPTBot could not be measured: no answer within 1s/);
+  assert.match(advice, /did not answer in time/, "a timeout is not blamed on TLS or a redirect chain");
   assert.doesNotMatch(advice, /got HTTP 200 while a browser loads/);
 });

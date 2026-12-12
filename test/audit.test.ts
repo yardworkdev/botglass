@@ -116,7 +116,7 @@ test("a page that fails for browsers too is an error, not a bot problem", async 
   const report = await auditUrl(`${fixture.base}/nope`, one("GPTBot"), options);
   assert.equal(report.httpStatus, 404);
   assert.equal(report.verdicts[0]?.verdict, "error");
-  assert.match(report.verdicts[0]?.reason ?? "", /the URL itself fails/);
+  assert.match(report.verdicts[0]?.reason ?? "", /does not exist at that address/);
 });
 
 /**
@@ -294,6 +294,45 @@ test("verdict priority: fetch error first", () => {
   });
   assert.equal(verdict.verdict, "error");
   assert.equal(verdict.confidence, "measured");
+});
+
+/**
+ * Three shapes hide behind "it fails for both". 0.4.12 collapsed them into one
+ * sentence, and on stackoverflow.com that sentence was false: the crawler got
+ * 402 (Stack Overflow's deliberate "pay to crawl") and a plain request 403,
+ * while a browser loads the page normally.
+ */
+test("a crawler-only 402 against a refused browser is a refusal, not a broken URL", () => {
+  const verdict = decideVerdict({
+    bot: fakeBot({ status: 402, wordCount: 0, similarityToBaseline: null }),
+    baseline: fakeBot({ bot: BASELINE.name, status: 403, wordCount: 0, similarityToBaseline: null }),
+    jsOnly: null,
+    ...noShell,
+  });
+  assert.equal(verdict.verdict, "error");
+  assert.match(verdict.reason, /refused both/);
+  assert.doesNotMatch(verdict.reason, /the URL itself fails|does not exist|server failed/);
+});
+
+test("404 on both sides says the page is missing", () => {
+  const verdict = decideVerdict({
+    bot: fakeBot({ status: 404, wordCount: 0, similarityToBaseline: null }),
+    baseline: fakeBot({ bot: BASELINE.name, status: 404, wordCount: 0, similarityToBaseline: null }),
+    jsOnly: null,
+    ...noShell,
+  });
+  assert.match(verdict.reason, /does not exist at that address/);
+});
+
+test("a 5xx on both sides is a server failure, not a refusal and not a missing page", () => {
+  const verdict = decideVerdict({
+    bot: fakeBot({ status: 503, wordCount: 0, similarityToBaseline: null }),
+    baseline: fakeBot({ bot: BASELINE.name, status: 500, wordCount: 0, similarityToBaseline: null }),
+    jsOnly: null,
+    ...noShell,
+  });
+  assert.match(verdict.reason, /the server failed on both/);
+  assert.doesNotMatch(verdict.reason, /refused both|does not exist/);
 });
 
 test("verdict priority: robots before http status", () => {

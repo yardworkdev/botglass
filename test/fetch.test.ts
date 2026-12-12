@@ -171,6 +171,16 @@ test("a body that ends early is not reported as a content problem", () => {
   assert.match(describeFetchError(err, 15000), /ended before it was complete/);
 });
 
+test("an HTTP/2 stream error is explained, not pasted", () => {
+  // ebay.de drops the stream for crawlers; 0.4.12 printed the raw code.
+  const err = fetchError(
+    "Stream closed with error code NGHTTP2_INTERNAL_ERROR",
+    "ERR_HTTP2_STREAM_ERROR",
+  );
+  assert.match(describeFetchError(err, 15000), /closed mid-response \(HTTP\/2 stream error\)/);
+  assert.doesNotMatch(describeFetchError(err, 15000), /NGHTTP2|ERR_HTTP2/);
+});
+
 test("an unknown cause is passed through, never invented", () => {
   const err = Object.assign(new TypeError("fetch failed"), { cause: new Error("something odd happened") });
   assert.equal(describeFetchError(err, 15000), "something odd happened");

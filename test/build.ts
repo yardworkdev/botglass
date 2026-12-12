@@ -40,6 +40,8 @@ export interface PageInput {
   /** [bot name, verdict] pairs; the same bots become the page's bot results. */
   verdicts?: Array<[string, Verdict]>;
   botStatuses?: Record<string, number | null>;
+  /** Transport error per bot, when the request never produced a response. */
+  botErrors?: Record<string, string>;
   /** Bot-management product named per bot, when the response carried one. */
   mitigations?: Record<string, string | null>;
   jsOnly?: JsOnlyReport | null;
@@ -61,8 +63,10 @@ export function makePage(input: PageInput = {}): PageReport {
     const statuses = input.botStatuses;
     const status = statuses && verdict.bot in statuses ? statuses[verdict.bot]! : 200;
     const built = makeBot(verdict.bot, status, verdict.verdict === "js-dependent" ? 3 : 100);
+    const error = input.botErrors?.[verdict.bot];
+    const withError = error === undefined ? built : { ...built, error };
     const mitigation = input.mitigations?.[verdict.bot];
-    return mitigation === undefined ? built : { ...built, mitigation };
+    return mitigation === undefined ? withError : { ...withError, mitigation };
   });
   const baseline = makeBot("baseline", input.baselineStatus === undefined ? 200 : input.baselineStatus, input.baselineWords ?? 120);
   const page = {

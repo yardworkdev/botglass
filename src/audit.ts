@@ -174,22 +174,38 @@ export function decideVerdict(input: VerdictInput): BotVerdict {
 
   if (bot.status >= 400) {
     if (baseline.status !== null && baseline.status >= 400) {
-      // A refusal to a plain browser too is bot management at the edge, not an
-      // outage. Telling people to check TLS or their redirect chain here was a
-      // wrong diagnosis on sites such as medium.com and bloomberg.com.
-      if (isRefusal(bot.status) && isRefusal(baseline.status)) {
-        const edge = bot.mitigation ?? baseline.mitigation;
+      // Both clients were refused or failed, so the row says what the URL does
+      // to everyone — but three different things hide behind "it fails", and
+      // telling them apart is the difference between an owner checking their
+      // certificate and an owner fixing nothing at all:
+      //   404/410  the page is not there
+      //   5xx      the server broke
+      //   other 4xx  something in front of the origin said no to both of us
+      // stackoverflow.com answered the crawler 402 (its "pay to crawl" code) and
+      // a plain request 403; 0.4.12 called that "the URL itself fails", which is
+      // false — a browser gets the page.
+      const missing = (status: number): boolean => status === 404 || status === 410;
+      if (missing(bot.status) && missing(baseline.status)) {
         return {
           bot: name,
           verdict: "error",
-          reason: `HTTP ${bot.status} to the crawler and HTTP ${baseline.status} to a plain request: the edge in front of the origin refused both${edge ? ` (${edge})` : ""}`,
+          reason: `HTTP ${bot.status} to the crawler and HTTP ${baseline.status} to a plain request: the page does not exist at that address`,
           confidence: "measured",
         };
       }
+      if (bot.status >= 500 || baseline.status >= 500) {
+        return {
+          bot: name,
+          verdict: "error",
+          reason: `HTTP ${bot.status} to the crawler and HTTP ${baseline.status} to a plain request: the server failed on both, so there is no content to compare`,
+          confidence: "measured",
+        };
+      }
+      const edge = bot.mitigation ?? baseline.mitigation;
       return {
         bot: name,
         verdict: "error",
-        reason: `HTTP ${bot.status} for the bot and HTTP ${baseline.status} for a plain request: the URL itself fails`,
+        reason: `HTTP ${bot.status} to the crawler and HTTP ${baseline.status} to a plain request: the edge in front of the origin refused both${edge ? ` (${edge})` : ""}`,
         confidence: "measured",
       };
     }

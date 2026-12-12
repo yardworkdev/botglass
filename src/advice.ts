@@ -144,10 +144,27 @@ export function adviceForPage(page: PageReport): string[] {
       );
     }
     if (unreachable.length > 0) {
-      const why = page.baseline.error ? ` — ${page.baseline.error}` : "";
-      out.push(
-        `The request failed for ${listBots(unreachable)}${why}; fix reachability, TLS or the redirect chain before judging crawler access.`,
-      );
+      // The fetch layer already turned the transport error into a sentence.
+      // Repeating "check TLS or the redirect chain" over every cause sent people
+      // to inspect certificates when the edge had dropped an HTTP/2 stream
+      // (ebay.de, 13 Dec) — say what was measured and where to look for it.
+      // "request failed" is the placeholder a fixture or an old report carries;
+      // a real cause from either client is worth more than that.
+      const specific = page.bots.find(
+        (bot) => unreachable.includes(bot.bot) && bot.error !== null && bot.error !== "request failed",
+      )?.error;
+      const why = specific ?? page.baseline.error ?? page.bots.find((bot) => unreachable.includes(bot.bot))?.error ?? "no answer";
+      const where =
+        /closed mid-response|closed the connection|refused the connection/i.test(why)
+          ? "Something in front of the origin drops this client; check its bot rules and HTTP/2 handling"
+          : /certificate/i.test(why)
+            ? "The certificate must be valid for crawlers too, not only for a browser"
+            : /does not resolve|unreachable/i.test(why)
+              ? "Check DNS and that the host answers from outside your network"
+              : /no answer within/i.test(why)
+                ? "The origin did not answer in time; check its response time"
+                : "Fix reachability before judging crawler access";
+      out.push(`${collapseBots(unreachable)} could not be measured: ${why}. ${where}.`);
     }
   }
   const blocked = groups.get("ua-blocked");

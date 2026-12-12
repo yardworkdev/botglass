@@ -12,7 +12,9 @@ const REDIRECT_CODES = new Set([301, 302, 303, 307, 308]);
  * Statuses that mean "this client is not welcome here" rather than "this page is
  * broken". A refusal decides a verdict; a 500 does not.
  */
-export const REFUSAL_STATUSES = new Set([401, 403, 406, 429, 451]);
+// 402 is in here because sites use it as a deliberate "pay to crawl" answer:
+// stackoverflow.com returns 402 to AI crawlers while a browser gets the page.
+export const REFUSAL_STATUSES = new Set([401, 402, 403, 406, 429, 451]);
 
 export function isRefusal(status: number | null): boolean {
   return status !== null && REFUSAL_STATUSES.has(status);
@@ -264,6 +266,12 @@ export function describeFetchError(err: unknown, timeoutMs: number): string {
     return "the TLS certificate is not trusted (self-signed or missing its issuer)";
   }
   if (/abort|timeout|timed out/i.test(all)) return `no answer within ${seconds}s`;
+  // HTTP/2 gives no cause beyond a stream code. ebay.de answers crawlers by
+  // dropping the stream, and the raw text ("Stream closed with error code
+  // NGHTTP2_INTERNAL_ERROR ERR_HTTP2_STREAM_ERROR") reached the report.
+  if (/NGHTTP2_|ERR_HTTP2_/i.test(all)) {
+    return "the connection was closed mid-response (HTTP/2 stream error)";
+  }
   if (/Z_BUF_ERROR|incorrect header check|incorrect data check|invalid distance|terminated|UND_ERR_SOCKET/i.test(all)) {
     return "the response ended before it was complete, or claimed an encoding it did not send";
   }
