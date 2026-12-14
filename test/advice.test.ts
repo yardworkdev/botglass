@@ -41,6 +41,40 @@ test("a refusal carries the HTTP status the bot actually got", () => {
   assert.match(advice[0] as string, /WAF/);
 });
 
+test("Googlebot alone refused while the AI names are served is not a Google block", () => {
+  // Seen on three German mid-caps on 14 Dec: a Googlebot-named request got 403
+  // while GPTBot, OAI-SearchBot, ChatGPT-User and ClaudeBot all got the page.
+  // A site blocking Google would be the other way round; the CDN verifies.
+  const page = makePage({
+    verdicts: [
+      ["GPTBot", "ok"],
+      ["OAI-SearchBot", "ok"],
+      ["ChatGPT-User", "ok"],
+      ["ClaudeBot", "ok"],
+      ["Googlebot", "ua-blocked"],
+    ],
+    botStatuses: { Googlebot: 403 },
+  });
+  const advice = adviceForPage(page);
+  assert.equal(advice.length, 1);
+  assert.match(advice[0] as string, /most CDNs verify Googlebot by address/);
+  assert.match(advice[0] as string, /Search Console/);
+  assert.doesNotMatch(advice[0] as string, /check WAF\/CDN bot rules/);
+  assert.ok((advice[0] as string).length <= 150, `too long for the terminal: ${(advice[0] as string).length}`);
+});
+
+test("Googlebot refused alongside an AI crawler stays a plain refusal", () => {
+  const page = makePage({
+    verdicts: [
+      ["GPTBot", "ua-blocked"],
+      ["Googlebot", "ua-blocked"],
+    ],
+    botStatuses: { GPTBot: 403, Googlebot: 403 },
+  });
+  const advice = adviceForPage(page);
+  assert.match(advice[0] as string, /WAF\/CDN bot rules/);
+});
+
 test("cloaking advice says to serve the same text", () => {
   const page = makePage({ verdicts: [["PerplexityBot", "cloaked"]] });
   assert.match(adviceForPage(page)[0] as string, /same text a browser gets/);

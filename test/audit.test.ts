@@ -86,6 +86,15 @@ test("a bot-only 403 is ua-blocked, not a broken page", async () => {
   );
 });
 
+test("Googlebot alone refused while the AI names are served reads as verification", async () => {
+  const report = await auditUrl(`${fixture.base}/google-only`, BOTS, options);
+  const verdict = report.verdicts.find((v) => v.bot === "Googlebot");
+  assert.equal(verdict?.verdict, "ua-blocked");
+  const message = report.findings.map((f) => f.message).join("\n");
+  assert.match(message, /CDN verification of Googlebot/);
+  assert.doesNotMatch(message, /Check CDN\/WAF bot rules/);
+});
+
 test("a refusal code of the site's own is a refusal, not an outage", async () => {
   const report = await auditUrl(`${fixture.base}/odd-refusal`, one("GPTBot"), options);
   const verdict = report.verdicts[0];

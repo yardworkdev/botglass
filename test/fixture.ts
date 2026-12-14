@@ -148,6 +148,12 @@ export async function startFixture(): Promise<Fixture> {
         return /bot|crawl|spider/i.test(ua)
           ? send(403, page("Forbidden", "<p>No bots.</p>"))
           : send(200, page("Server-rendered article", paragraphs(ARTICLE)));
+      // What a CDN that verifies Googlebot by address does to a request that only
+      // claims the name: the AI crawlers are served, Googlebot is refused.
+      case "/google-only":
+        return /Googlebot/i.test(ua)
+          ? send(403, page("Forbidden", "<p>Googlebot verification failed.</p>"))
+          : send(200, page("Server-rendered article", paragraphs(ARTICLE)));
       // An edge in front of the origin that refuses everyone, crawler and browser
       // alike, with a bot-management challenge page.
       case "/challenge":

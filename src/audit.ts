@@ -461,9 +461,17 @@ export function collectFindings(
       ),
     ).sort((a, b) => a - b);
     const codeText = codes.length === 0 ? "" : ` (HTTP ${codes.join(", ")})`;
+    // Same case as in advice.ts: a CDN that verifies Googlebot by address refuses
+    // a request that merely claims the name, and every other crawler is served.
+    const googleAlone =
+      uaBlocked.length === 1 &&
+      uaBlocked[0] === "Googlebot" &&
+      results.filter((bot) => bot.bot !== "Googlebot" && bot.status !== null && bot.status < 400).length >= 3;
     findings.push({
       level: "warn",
-      message: `${uaBlocked.join(", ")} ${uaBlocked.length === 1 ? "is" : "are"} refused by the server${codeText}${edge ? ` — ${edge}` : ""} while a plain request gets the page. Check CDN/WAF bot rules, not robots.txt.`,
+      message: googleAlone
+        ? `Googlebot is refused by the server${codeText}${edge ? ` — ${edge}` : ""} while every AI crawler was served. That is what CDN verification of Googlebot looks like from anywhere but Google; check Search Console before treating it as a block.`
+        : `${uaBlocked.join(", ")} ${uaBlocked.length === 1 ? "is" : "are"} refused by the server${codeText}${edge ? ` — ${edge}` : ""} while a plain request gets the page. Check CDN/WAF bot rules, not robots.txt.`,
     });
   }
 

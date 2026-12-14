@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+- **A refused Googlebot request is no longer called a site blocking Google.** A CDN that verifies
+  Googlebot checks the address against Google's published ranges and refuses a request that only
+  claims the name; that is what most sites behind Cloudflare, Akamai, Azure Front Door or Sucuri
+  answer to `botglass` from anywhere but Google. The tool reported that as `ua-blocked` and advised
+  *"check WAF/CDN bot rules"*, which sends a site owner looking for a problem they do not have —
+  and the report contradicts itself, because the AI crawlers were served in the same run. When
+  Googlebot is the only name refused and the AI crawlers were served, both the warning and the fix
+  line now say so and point at Search Console instead. Measured on 14 December: 6 of 80 homepages
+  that serve a browser refuse a Googlebot-named request (ottobock.com, aholddelhaize.com,
+  computacenter.com, nccgroup.com, persimmonhomes.com, veil.uk), and three German mid-caps refused
+  Googlebot while serving all seven AI names. 226 tests.
+
 ## 0.4.13 — 2026-12-13
 
 - **"The URL itself fails" now means what it says, and the three causes behind it are told apart.**
