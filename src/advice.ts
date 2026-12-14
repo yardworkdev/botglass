@@ -177,8 +177,18 @@ export function adviceForPage(page: PageReport): string[] {
     );
     const code = statuses.size === 1 ? ` with HTTP ${Array.from(statuses)[0]}` : "";
     const edge = page.bots.find((bot) => blocked.includes(bot.bot) && bot.mitigation !== null)?.mitigation ?? null;
+    // A request that only claims to be Googlebot is refused by most CDNs, which
+    // check the address against Google's published ranges. When Googlebot is the
+    // only name refused and the AI crawlers were served, that is expected
+    // behaviour seen from anywhere but Google, not a site blocking Google.
+    const googleAlone =
+      blocked.length === 1 &&
+      blocked[0] === "Googlebot" &&
+      page.verdicts.filter((verdict) => verdict.verdict === "ok").length >= 3;
     out.push(
-      `${listBots(blocked)} ${blocked.length === 1 ? "was" : "were"} refused${code}${edge ? ` by ${edge}` : ""}; check WAF/CDN bot rules, user-agent filtering and rate limits in front of the origin.`,
+      googleAlone
+        ? `Googlebot got HTTP ${Array.from(statuses)[0] ?? "no answer"}${edge ? ` by ${edge}` : ""} while the AI crawlers were served: most CDNs verify Googlebot by address, so the name alone is refused. Check Search Console.`
+        : `${listBots(blocked)} ${blocked.length === 1 ? "was" : "were"} refused${code}${edge ? ` by ${edge}` : ""}; check WAF/CDN bot rules, user-agent filtering and rate limits in front of the origin.`,
     );
   }
   const challenged = groups.get("challenged");
