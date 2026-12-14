@@ -49,6 +49,9 @@ const computed = {
   repeated: repeated.length,
   repeatedAiName: repeated.filter((r) => r.verdict === 'ai-name-refused').length,
   repeatedAnyScript: repeated.filter((r) => r.verdict === 'any-script-refused').length,
+  anyRefused: all('any-script-refused').filter((r) => r.curl_outcome === 'refused').length,
+  anyDropped: all('any-script-refused').filter((r) => r.curl_outcome === 'dropped').length,
+  anyChallenged: all('any-script-refused').filter((r) => r.curl_outcome === 'challenged').length,
   inverse: inverse.length,
   inverseRepeated: inverse.filter((r) => r.repeat_pass === 'same').length,
   browserChallenged: rows.filter((r) => r.browser_outcome === 'challenged').length,
@@ -86,7 +89,7 @@ for (const [key, value] of Object.entries(printed)) {
 // the sentences that carry a number must carry the same one
 const claims = [
   `${computed['ai-name']} of the ${computed['refused-ai']} companies that refused`,
-  `The other ${computed.anyScript} refused both`,
+  `The other ${computed.anyScript} did not serve it either: ${computed.anyRefused} with a refusal status, ${computed.anyDropped} by dropping the connection, ${computed.anyChallenged} with a challenge page`,
   `${computed.repeated} of ${computed['refused-ai']} behaved the same way`,
 ];
 for (const needle of claims) if (!html.includes(needle)) problems.push(`page is missing: "${needle}"`);
