@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.14 — 2026-12-19
 
 - **A refused Googlebot request is no longer called a site blocking Google.** A CDN that verifies
   Googlebot checks the address against Google's published ranges and refuses a request that only
