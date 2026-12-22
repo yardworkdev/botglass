@@ -492,22 +492,26 @@ export function collectFindings(
 
   if (
     baseline.error === null &&
-    baseline.wordCount === 0 &&
-    !isChallengeMitigation(baseline.mitigation) &&
-    baseline.htmlBytes !== 0
+    baseline.status !== null &&
+    baseline.status >= 200 &&
+    baseline.status < 400 &&
+    !isChallengeMitigation(baseline.mitigation)
   ) {
-    findings.push({
-      level: "warn",
-      message:
-        "The raw HTML has no readable text at all. Either the page is a JavaScript shell or it is not HTML.",
-    });
-  } else if (baseline.wordCount > 0 && baseline.wordCount < 30 && !isChallengeMitigation(baseline.mitigation)) {
-    // A challenge page is three or four words by design; calling that a thin
-    // page sends a site owner to rewrite copy that no crawler ever received.
-    findings.push({
-      level: "info",
-      message: `Only ${baseline.wordCount} words of text in the raw HTML. Thin pages are hard for any crawler to make sense of.`,
-    });
+    if (baseline.wordCount === 0 && baseline.htmlBytes !== 0) {
+      findings.push({
+        level: "warn",
+        message:
+          "The raw HTML has no readable text at all. Either the page is a JavaScript shell or it is not HTML.",
+      });
+    } else if (baseline.wordCount > 0 && baseline.wordCount < 30) {
+      // A challenge page is three or four words by design, and a refusal or
+      // error page is the gate's words, not the site's copy; calling either a
+      // thin page sends a site owner to rewrite text no crawler ever received.
+      findings.push({
+        level: "info",
+        message: `Only ${baseline.wordCount} words of text in the raw HTML. Thin pages are hard for any crawler to make sense of.`,
+      });
+    }
   }
 
   if (renderError) {
