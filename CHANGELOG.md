@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- **A refused plain request is no longer called a thin page.** When the edge refuses the page to a
+  plain request as well (HTTP 403 from Akamai, or a site's own refusal), the report already said
+  *"Nothing below is a content verdict until that is answered"* and then added *"Only 8 words of text
+  in the raw HTML. Thin pages are hard for any crawler to make sense of."* — counting the refusal
+  page's own words as the site's copy and sending the owner off to rewrite text no crawler ever got.
+  The thin-page note and the "no readable text at all" warning now only appear when the plain request
+  returned a page (2xx). Seen live on zeit.de (8 words) and bahn.de (17 words, Akamai denial) on
+  22 December 2026; 227 tests.
+
 ## 0.4.14 — 2026-12-19
 
 - **A refused Googlebot request is no longer called a site blocking Google.** A CDN that verifies

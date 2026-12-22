@@ -157,6 +157,21 @@ test("an edge that challenges crawler and browser alike is challenged, not ok", 
   );
 });
 
+/**
+ * Regression: a 403 to the plain request is the gate's page, not the site's
+ * copy. The report already says nothing below is a content verdict, yet the
+ * thin-page note fired on the refusal body's own words — seen live on
+ * zeit.de (8 words) and bahn.de (17 words, Akamai denial) on 22 Dec 2026.
+ */
+test("a refusal to the plain request is not called a thin page", async () => {
+  const report = await auditUrl(`${fixture.base}/refused`, one("GPTBot"), options);
+  assert.equal(report.httpStatus, 403);
+  const text = report.findings.map((f) => f.message).join("\n");
+  assert.match(text, /Nothing below is a content verdict/);
+  assert.doesNotMatch(text, /Thin pages are hard/, "the refusal body's words are not the site's copy");
+  assert.doesNotMatch(text, /has no readable text at all/);
+});
+
 test("a refusal with no edge signature is still a refusal, not an outage", async () => {
   const report = await auditUrl(`${fixture.base}/refused`, one("GPTBot"), options);
   assert.match(report.verdicts[0]?.reason ?? "", /HTTP 403/);
