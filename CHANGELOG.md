@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.15 — 2026-12-26
 
 - **A refused plain request is no longer called a thin page.** When the edge refuses the page to a
   plain request as well (HTTP 403 from Akamai, or a site's own refusal), the report already said
