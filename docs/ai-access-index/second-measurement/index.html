@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>AI Access Index — second measurement — botglass</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light dark;--fg:#111;--dim:#666;--line:#e5e5e5;--bg:#fff;--accent:#0b6}
+@media(prefers-color-scheme:dark){:root{--fg:#eee;--dim:#999;--line:#2a2a2a;--bg:#161616}}
+body{font:16px/1.55 ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif;color:var(--fg);background:var(--bg);max-width:56rem;margin:0 auto;padding:2.5rem 1.25rem 5rem}
+h1{font-size:1.9rem;margin:0 0 .25rem}h2{font-size:1.15rem;margin:2.5rem 0 .75rem}
+p.lede{color:var(--dim);margin:0 0 2rem}
+.big{display:flex;gap:2.5rem;flex-wrap:wrap;margin:1.5rem 0 2rem}
+.big div{min-width:9rem}
+.big b{display:block;font-size:2rem;line-height:1.1}
+.big span{color:var(--dim);font-size:.85rem}
+table{border-collapse:collapse;width:100%;font-size:.92rem}
+th,td{text-align:left;padding:.4rem .5rem;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--dim);font-size:.8rem;text-transform:uppercase;letter-spacing:.03em}
+code{font-size:.9em;overflow-wrap:anywhere}
+li,p{overflow-wrap:break-word}
+.note{border-left:3px solid var(--accent);padding:.2rem 0 .2rem 1rem;margin:0 0 2rem}
+.note p{margin:.35rem 0;font-size:.95rem;color:var(--dim)}
+.note p:first-child{color:var(--fg)}
+footer{margin-top:3rem;color:var(--dim);font-size:.85rem}
+.scroll{overflow-x:auto}
+</style></head><body>
+<h1>AI Access Index: second measurement</h1>
+<p class="lede">The same 300 domains as the <a href="../">November edition</a>, asked for their robots.txt again on 24 December 2026 — seven weeks later. 162 of them answered both times; one had changed a rule for a named AI crawler.</p>
+
+<div class="note">
+  <p><strong>What this is.</strong> A second reading of a fixed panel. The <a href="../">first edition</a> measured the first 300 domains of the Tranco list on 4 November 2026; this page compares that published result with the same 300 domains measured again on 24 December 2026. Only robots.txt rules for <code>/</code> are compared. 134 of the 300 answered robots.txt on neither date; they are counted as neither allowing nor blocking anything.</p>
+</div>
+
+<div class="big">
+  <div><b data-figure="comparable">162</b><span>of the 300 domains answered robots.txt on both dates</span></div>
+  <div><b data-figure="changed">1</b><span>of those 162 changed its rules for a named AI crawler</span></div>
+  <div><b data-figure="any">44</b><span>of the 162 block at least one AI crawler — on both dates</span></div>
+  <div><b data-figure="all">19</b><span>of the 162 block all seven — on both dates</span></div>
+</div>
+
+<h2>What changed</h2>
+<p><code>amazonvideo.com</code> stopped blocking <code>ChatGPT-User</code>. The domain redirects to <code>www.primevideo.com</code>, which serves the robots.txt. The Wayback Machine's only capture of that file between 1 November and 24 December — <a href="http://web.archive.org/web/20261122053123id_/https://www.primevideo.com/robots.txt" rel="nofollow noopener">22 November 2026</a> — lists <code>User-agent: ChatGPT-User</code> with <code>Disallow: /</code>, and next to it <code>User-agent: Claude-User</code> with the same rule. In the file as served on 24 December neither group is there. The 4 November measurement had recorded <code>ChatGPT-User</code> as blocked at <code>amazonvideo.com</code>, so the removal falls between 22 November and 24 December.</p>
+<p>The same file also changed the other way in that window: <code>User-agent: Google-Agent</code> with <code>Disallow: /</code> is in today's file and not in the capture. The file names 92 crawlers with <code>Disallow: /</code> today and named 93 on 22 November. <code>GPTBot</code>, <code>OAI-SearchBot</code> and <code>ClaudeBot</code> are not in the file on either date; <code>CCBot</code>, <code>PerplexityBot</code>, <code>Perplexity-User</code> and <code>meta-externalagent</code> are blocked on both.</p>
+
+<h2>What did not change</h2>
+<p>On the 162 domains that answered robots.txt on both dates, the number blocked is the same for every crawler but one.</p>
+<div class="scroll"><table><thead><tr><th>Crawler</th><th>Blocked 4 November</th><th>Blocked 24 December</th></tr></thead><tbody>
+<tr><td>GPTBot</td><td>33</td><td>33</td></tr>
+<tr><td>OAI-SearchBot</td><td>21</td><td>21</td></tr>
+<tr><td>ChatGPT-User</td><td>22</td><td>21</td></tr>
+<tr><td>ClaudeBot</td><td>34</td><td>34</td></tr>
+<tr><td>PerplexityBot</td><td>31</td><td>31</td></tr>
+<tr><td>CCBot</td><td>39</td><td>39</td></tr>
+<tr><td>meta-externalagent</td><td>35</td><td>35</td></tr>
+</tbody></table></div>
+<p>Googlebot was blocked by 5 of the 162 on both dates, and a plain browser name by 17 on both. 44 of the 162 block at least one of the seven AI crawlers on both dates, and 19 block all seven on both.</p>
+
+<h2>What could not be compared</h2>
+<p>Four domains answered robots.txt on only one of the two dates and are left out of the comparison above.</p>
+<ul>
+  <li><code>meraki.com</code> answered 200 on 4 November and 404 on 24 December.</li>
+  <li><code>nature.com</code> answered 200 on 4 November and 503 on 24 December.</li>
+  <li><code>webex.com</code> answered 403 on 4 November and 200 on 24 December; it blocks none of the eight names.</li>
+  <li><code>ubuntu.com</code> answered 503 on 4 November and 200 on 24 December; it blocks none of the eight names.</li>
+</ul>
+<p>Counted over every robots.txt that answered on each date — 164 on 4 November and 164 on 24 December — 46 (28.0%) blocked at least one AI crawler in November and 44 (26.8%) in December. The two fewer are <code>meraki.com</code> and <code>nature.com</code>, which stopped answering; the two new answers block nothing.</p>
+
+<h2>How this was measured</h2>
+<ul>
+  <li>Panel: the same 300 domains as the <a href="../">first edition</a> — the first 300 domains of the Tranco list read on 4 November 2026, as listed in the November JSON.</li>
+  <li>On 24 December 2026, one <code>GET /robots.txt</code> and one <code>GET /</code> per domain from one machine, 59 seconds in total, no JavaScript executed, with botglass 0.4.15. The November figures are the published 4 November measurement (botglass 0.4.0, robots.txt only).</li>
+  <li>A crawler counts as blocked when robots.txt disallows <code>/</code> for its token under the RFC 9309 rules botglass implements (longest match wins, <code>*</code> groups, crawl-delay ignored). The seven AI crawler names are the ones the first edition counted: <code>GPTBot</code>, <code>OAI-SearchBot</code>, <code>ChatGPT-User</code>, <code>ClaudeBot</code>, <code>PerplexityBot</code>, <code>CCBot</code> and <code>meta-externalagent</code>. <code>Googlebot</code> and a plain browser name are counted separately.</li>
+  <li>The November column is the published 4 November result, produced by botglass 0.4.0. botglass's robots.txt handling was corrected between the two runs; the stored verdicts agree on all 162 comparable domains except <code>amazonvideo.com</code>, and that difference is in the two robots.txt files themselves, as the 22 November capture shows.</li>
+  <li>Only robots.txt is compared. The pages fetched on 24 December are in the raw data; their word counts are not compared here.</li>
+  <li><a href="verify.mjs">verify.mjs</a> recomputes every figure on this page from the two JSON files and exits non-zero if one stops following: <code>node verify.mjs</code>.</li>
+</ul>
+
+<h2>What this does not show</h2>
+<ul>
+  <li><strong>Two readings, not a trend.</strong> Seven weeks apart, on the same 300 domains. A rule that changed and changed back between the two dates leaves no trace here; the 22 November capture is a third point for one file only.</li>
+  <li><strong>Robots.txt rules only.</strong> A site can allow a crawler in robots.txt and refuse the request anyway. <a href="/botglass/blocked-by-name/">Blocked by name</a> measures that for 658 company homepages, and the <a href="https://yardwork.dev/data/ai-access-index">AI Access Index at yardwork.dev</a> is the 4 December measurement of named listed companies.</li>
+  <li><strong>The sample is not the web.</strong> The Tranco top 300 is a list of the most visited domains on 4 November 2026, heavy on CDNs, ad networks and platforms; it is not a sample of sites.</li>
+  <li><strong>One address, one day.</strong> A firewall that answers one client differently from another, or one day differently from the next, would not show here.</li>
+</ul>
+
+<footer>Measured and published by <a href="https://yardwork.dev">Yardwork</a>, Berlin, with <a href="https://github.com/yardworkdev/botglass">botglass</a>. Raw data: <a href="wave-2026-12.json">wave-2026-12.json</a> (24 December 2026) and <a href="../ai-access-index.json">ai-access-index.json</a> (4 November 2026). Data CC BY 4.0. No tracking on this page.</footer>
+</body></html>
