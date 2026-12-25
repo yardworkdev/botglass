@@ -50,6 +50,11 @@ export function edgeMitigation(headers: Record<string, string>, body: string): s
   const wafAction = headers["x-amzn-waf-action"];
   if (wafAction === "challenge") return "AWS WAF challenge";
   if (wafAction === "captcha") return "AWS WAF captcha";
+  // AWS WAF also answers with a 202 whose body is the challenge page and no
+  // x-amzn-waf-action header at all: booking.com sent one on 25 Dec 2026
+  // (8.8 kB, no readable text, `AwsWafIntegration.getToken()` in the script).
+  // Without this the 202 compared equal to an empty baseline and came out `ok`.
+  if (/AwsWafIntegration\./.test(body)) return "AWS WAF challenge";
   const cloudflareMarker = /__cf_chl|cf-chl-|cf-browser-verification|Just a moment/.test(body);
   if (headers["cf-mitigated"] !== undefined || (isCloudflare(headers) && cloudflareMarker)) {
     return "Cloudflare challenge";

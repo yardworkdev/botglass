@@ -82,7 +82,8 @@ function pageAdvice(page: PageReport, alreadyMentionsJs: boolean, alreadyMention
     !isChallengeMitigation(page.baseline.mitigation) &&
     page.baseline.htmlBytes !== 0 &&
     page.httpStatus !== null &&
-    page.httpStatus < 400 &&
+    page.httpStatus >= 200 &&
+    page.httpStatus < 300 &&
     baselineWords < THIN_PAGE_WORDS
   ) {
     out.push(

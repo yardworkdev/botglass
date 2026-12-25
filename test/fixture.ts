@@ -76,6 +76,17 @@ Content-Usage: /ssr train-ai=y
 Content-Usage: /private train-ai=y
 `;
 
+/**
+ * AWS WAF's script-only challenge page, served with HTTP 202 and no
+ * x-amzn-waf-action header: what booking.com answered a plain request with on
+ * 25 Dec 2026 (8.8 kB, no readable text, AwsWafIntegration in the script).
+ */
+const WAF_CHALLENGE_PAGE = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title></title>
+<script>function getAjaxObject(){ return new XMLHttpRequest(); }</script></head>
+<body><div id="challenge-container"></div>
+<script nonce="abc">AwsWafIntegration.saveReferrer();AwsWafIntegration.getToken().then(t=>{window.location.reload();});</script>
+<noscript><h1>JavaScript is disabled</h1>In order to continue, we need to verify that you're not a robot. This requires JavaScript.</noscript></body></html>`;
+
 /** robots.txt that declares training allowed. */
 const ROBOTS_ALLOW = `User-agent: *
 Allow: /
@@ -181,6 +192,36 @@ export async function startFixture(): Promise<Fixture> {
       // Nothing served, nothing named: an empty 2xx is not a page either.
       case "/empty":
         return send(202, "");
+      // An AWS WAF challenge whose body is the challenge page and whose header
+      // carries no x-amzn-waf-action: booking.com, 25 Dec 2026. GPTBot was
+      // served the article, every other crawler and the plain browser got this.
+      case "/waf-challenge-page":
+        if (/GPTBot/i.test(ua)) return send(200, page("Server-rendered article", paragraphs(ARTICLE)));
+        return send(202, WAF_CHALLENGE_PAGE);
+      // What faz.net answered a plain browser request on 25 Dec 2026: a 302
+      // with no Location header and a script-only body, while crawlers got the
+      // article. The redirect body is not the page's copy.
+      case "/stuck-redirect":
+        if (/Chrome\//.test(ua)) {
+          res.writeHead(302, { "content-type": "text/html; charset=utf-8" });
+          return res.end(`<!doctype html><html><head><script>window.location.reload()</script></head><body></body></html>`);
+        }
+        return send(200, page("Server-rendered article", paragraphs(ARTICLE)));
+      // What kleinanzeigen.de did to every crawler on 25 Dec 2026: the
+      // connection dropped mid-response while a plain request got the page.
+      case "/dropped":
+        if (/Chrome\//.test(ua)) return send(200, page("Server-rendered article", paragraphs(ARTICLE)));
+        req.socket.destroy();
+        return;
+      // A script-only 202 served to every client with no edge signature at
+      // all — the shape booking.com has on 25 Dec 2026 when the AWS WAF
+      // signature is absent. Nothing differs between browser and crawler, but
+      // "server-rendered content" would still be a false description.
+      case "/script-gate":
+        return send(
+          202,
+          `<!doctype html><html lang="en"><head><meta charset="utf-8"><title></title></head><body><script>document.cookie="check=1";window.location.reload();</script></body></html>`,
+        );
       // A challenge that clears by itself. The first request is gated, the second
       // (the audit's retry) gets the article, and every crawler after it does too.
       case "/flaky-challenge":

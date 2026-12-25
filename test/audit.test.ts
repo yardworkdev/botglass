@@ -172,6 +172,37 @@ test("a refusal to the plain request is not called a thin page", async () => {
   assert.doesNotMatch(text, /has no readable text at all/);
 });
 
+/**
+ * Regression: after following redirects, a 3xx answer that survives has no
+ * Location header; its body is a gate or a stub, never the page. faz.net
+ * answered a plain browser request with 302 and a script-only body on
+ * 25 Dec 2026 while serving the article to crawlers; 0.4.15 called that
+ * "no readable text" and advised moving the copy out of a script.
+ */
+test("a redirect with no target is not called a page without readable text", async () => {
+  const report = await auditUrl(`${fixture.base}/stuck-redirect`, one("GPTBot"), options);
+  assert.equal(report.httpStatus, 302);
+  const message = report.findings.map((f) => f.message).join("\n");
+  assert.match(message, /ended at HTTP 302 instead of a page/);
+  assert.doesNotMatch(message, /has no readable text at all/);
+  assert.doesNotMatch(message, /Thin pages are hard/);
+  assert.doesNotMatch(report.advice.join(" "), /put the page's main copy in the server response/);
+});
+
+/**
+ * Regression: rows that failed to fetch are missing evidence, not clean.
+ * kleinanzeigen.de dropped the connection for all eight crawlers on
+ * 25 Dec 2026 while a plain request got the page; 0.4.15 ended the report
+ * with "No crawler-visible problem found on this URL."
+ */
+test("failed crawler fetches are reported, never as no problem found", async () => {
+  const report = await auditUrl(`${fixture.base}/dropped`, one("GPTBot"), options);
+  assert.equal(report.verdicts[0]?.verdict, "error", report.verdicts[0]?.reason);
+  const message = report.findings.map((f) => f.message).join("\n");
+  assert.doesNotMatch(message, /No crawler-visible problem found/);
+  assert.match(message, /GPTBot could not be measured:/);
+});
+
 test("a refusal with no edge signature is still a refusal, not an outage", async () => {
   const report = await auditUrl(`${fixture.base}/refused`, one("GPTBot"), options);
   assert.match(report.verdicts[0]?.reason ?? "", /HTTP 403/);
@@ -404,6 +435,31 @@ test("an AWS WAF challenge is its own verdict, never ok", async () => {
   );
 });
 
+/**
+ * Regression: AWS WAF can serve the challenge as a 202 whose body is the
+ * challenge page (`AwsWafIntegration` in the script) and no x-amzn header.
+ * booking.com did that to a plain browser request and seven crawlers on
+ * 25 Dec 2026; 0.4.15 called each of those rows "ok — server-rendered content"
+ * and advised moving the page's copy out of a script.
+ */
+test("an AWS WAF challenge served in the body is challenged, not ok", async () => {
+  const report = await auditUrl(`${fixture.base}/waf-challenge-page`, BOTS, options);
+  const gpt = report.verdicts.find((v) => v.bot === "GPTBot");
+  assert.equal(gpt?.verdict, "ok", gpt?.reason);
+  for (const verdict of report.verdicts.filter((v) => v.bot !== "GPTBot")) {
+    assert.equal(verdict.verdict, "challenged", `${verdict.bot}: ${verdict.reason}`);
+    assert.match(verdict.reason, /AWS WAF challenge/);
+    assert.match(verdict.reason, /no page text/);
+  }
+  assert.ok(
+    report.findings.some((f) => /A plain request met AWS WAF challenge too/.test(f.message)),
+    "the report says the page itself was behind the gate",
+  );
+  const advice = report.advice.join(" ");
+  assert.doesNotMatch(advice, /put the page's main copy in the server response/);
+  assert.match(advice, /verified-bot rule/);
+});
+
 test("an empty body with no challenge signature is an error, not ok", async () => {
   const report = await auditUrl(`${fixture.base}/empty`, one("GPTBot"), options);
   assert.equal(report.baseline.wordCount, 0);
@@ -411,6 +467,20 @@ test("an empty body with no challenge signature is an error, not ok", async () =
   assert.equal(verdict?.verdict, "error", verdict?.reason);
   assert.match(verdict?.reason ?? "", /empty body/);
   assert.doesNotMatch(report.advice.join(" "), /while a plain request loads the page/);
+});
+
+/**
+ * Regression: a script-only page served to every client with no edge
+ * signature is still not "server-rendered content". Seen on booking.com on
+ * 25 Dec 2026 (HTTP 202, 8.8 kB script, zero readable words).
+ */
+test("a script-only page served to everyone is not called server-rendered content", async () => {
+  const report = await auditUrl(`${fixture.base}/script-gate`, one("GPTBot"), options);
+  assert.equal(report.baseline.wordCount, 0);
+  const verdict = report.verdicts[0];
+  assert.equal(verdict?.verdict, "ok");
+  assert.doesNotMatch(verdict?.reason ?? "", /server-rendered content/);
+  assert.match(verdict?.reason ?? "", /no readable text/);
 });
 
 test("a challenge that clears by itself is reported as an unstable answer", async () => {
