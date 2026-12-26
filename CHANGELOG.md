@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.15 — 2026-12-26
 
 - **A refused plain request is no longer called a thin page.** When the edge refuses the page to a
   plain request as well (HTTP 403 from Akamai, or a site's own refusal), the report already said
@@ -9,7 +9,22 @@
   page's own words as the site's copy and sending the owner off to rewrite text no crawler ever got.
   The thin-page note and the "no readable text at all" warning now only appear when the plain request
   returned a page (2xx). Seen live on zeit.de (8 words) and bahn.de (17 words, Akamai denial) on
-  22 December 2026; 227 tests.
+  22 December 2026.
+- **A redirect without a target is not a page, and an AWS WAF challenge body is named.** A 25
+  December sweep of 14 live sites caught three wrong lines left in the release: (1) www.faz.net
+  answered a plain request with HTTP 302 and no Location header, its 586-byte script body was called
+  *"no readable text"* and *"Only 0 words of text in the HTML: put the page's main copy in the server
+  response"*, while every crawler was served the 5,043-word article — the page-level notes now
+  require a 2xx answer, and a 3xx that survives redirect-following is reported as *"The plain request
+  ended at HTTP 302 instead of a page"*; (2) www.booking.com answered a plain request and seven of
+  eight crawlers with HTTP 202, an 8.8 kB script-only AWS WAF challenge page and **no**
+  `x-amzn-waf-action` header, and each row said `ok — server-rendered content, bot allowed` —
+  `AwsWafIntegration.` in the body is now recognised as `AWS WAF challenge`, and a script-only page
+  served to browser and crawler alike no longer reads as server-rendered content; (3)
+  www.kleinanzeigen.de cut every crawler's HTTP/2 stream mid-response while a plain request got the
+  page, and the report ended with *"No crawler-visible problem found on this URL."* — rows that could
+  not be measured now add a warning naming the error. 231 tests; the four new regression tests fail
+  on the previous commit and pass here.
 
 ## 0.4.14 — 2026-12-19
 

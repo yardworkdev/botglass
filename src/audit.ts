@@ -333,6 +333,18 @@ export function decideVerdict(input: VerdictInput): BotVerdict {
     };
   }
 
+  if (bot.wordCount === 0 && baseline.wordCount === 0) {
+    // Both sides got a script-only page (no readable text either way). Nothing
+    // differs by crawler, but calling it "server-rendered content" contradicts
+    // the warning that the HTML carries no readable text at all.
+    return {
+      bot: name,
+      verdict: "ok",
+      reason: `HTTP ${bot.status} with no readable text for the browser either — nothing differs by crawler, but the page carries no server-rendered copy`,
+      confidence: "measured",
+    };
+  }
+
   return {
     bot: name,
     verdict: "ok",
@@ -381,6 +393,31 @@ export function collectFindings(
     findings.push({
       level: "error",
       message: `${what} (HTTP ${baseline.status}). Nothing below is a content verdict until that is answered.`,
+    });
+  } else if (baseline.status !== null && baseline.status >= 300 && baseline.status < 400) {
+    // fetchAs follows redirects, so a 3xx that survives here had no Location
+    // header: the client stopped at the redirect answer, whose body is a gate
+    // or an empty stub, never the page. Seen on www.faz.net on 25 Dec 2026 —
+    // a 302 with a script-only body to a plain browser request, while the
+    // crawlers were served the article.
+    findings.push({
+      level: "warn",
+      message: `The plain request ended at HTTP ${baseline.status} instead of a page, so the browser version of the page was not measured.`,
+    });
+  }
+
+  const errored = byVerdict.get("error");
+  if (errored && errored.length > 0) {
+    // A row without an answer is not a clean row. Seen on kleinanzeigen.de on
+    // 25 Dec 2026: all eight crawlers lost the connection mid-response while a
+    // plain request got the page, and the report closed with "No
+    // crawler-visible problem found on this URL."
+    const transport = results.find((bot) => errored.includes(bot.bot) && bot.error !== null)?.error ?? null;
+    findings.push({
+      level: "warn",
+      message: transport !== null
+        ? `${errored.join(", ")} could not be measured: ${transport}. These rows carry no answer, so the report cannot say whether the page was served to them.`
+        : `${errored.join(", ")} got an error answer instead of a page; the rows above name the status.`,
     });
   }
 
@@ -494,7 +531,7 @@ export function collectFindings(
     baseline.error === null &&
     baseline.status !== null &&
     baseline.status >= 200 &&
-    baseline.status < 400 &&
+    baseline.status < 300 &&
     !isChallengeMitigation(baseline.mitigation)
   ) {
     if (baseline.wordCount === 0 && baseline.htmlBytes !== 0) {
