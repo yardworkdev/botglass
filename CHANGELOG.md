@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+- **A crawler served a real page is no longer called js-dependent because the browser's request got
+  an app shell.** A 27 December sweep of 27 live sites caught one shape the shell heuristic got
+  wrong: www.instagram.com answers a plain browser request with a 1-word application shell and every
+  one of the eight crawlers with a 122-word server-rendered login page. The report printed
+  `js-dependent` on all eight rows — *"the raw HTML is an application shell (1 words)"* next to a
+  word count of 122 — and warned that the crawlers *"get almost nothing"*. A crawler that received
+  30 words or more while the plain request got the shell is now `ok`, with a reason naming both
+  counts (*"HTTP 200 with 122 words for the crawler while a plain browser request gets an application
+  shell (1 words)"*); the js-dependent warning quotes the word counts of the rows it names; and the
+  thin-page note and advice are dropped for this shape, because the crawlers already receive a page
+  in the server response. 235 tests; the three new regression tests fail on 0.4.15 and pass here.
+
 ## 0.4.15 — 2026-12-26
 
 - **A refused plain request is no longer called a thin page.** When the edge refuses the page to a

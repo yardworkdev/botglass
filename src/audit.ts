@@ -325,6 +325,21 @@ export function decideVerdict(input: VerdictInput): BotVerdict {
   }
 
   if (input.spaShell) {
+    // The plain browser request is an application shell, but a crawler can be
+    // served a real page all the same: www.instagram.com answers every AI
+    // crawler with a 120-word login page while a plain browser request gets a
+    // 1-word shell (27 Dec 2026). That crawler is not waiting for JavaScript.
+    // Calling its row js-dependent put "the raw HTML is an application shell
+    // (1 words)" next to a word count of 120 and told the reader the crawlers
+    // "get almost nothing".
+    if (bot.wordCount >= 30) {
+      return {
+        bot: name,
+        verdict: "ok",
+        reason: `HTTP ${bot.status} with ${bot.wordCount} words for the crawler while a plain browser request gets an application shell (${baseline.wordCount} words): server-rendered content, bot allowed`,
+        confidence: "measured",
+      };
+    }
     return {
       bot: name,
       verdict: "js-dependent",
@@ -441,9 +456,11 @@ export function collectFindings(
 
   const jsDependent = byVerdict.get("js-dependent");
   if (jsDependent && jsDependent.length > 0) {
+    const jsWords = results.filter((b) => jsDependent.includes(b.bot)).map((b) => b.wordCount);
+    const mostWords = jsWords.length > 0 ? Math.max(...jsWords) : 0;
     const detail = jsOnly && jsOnly.renderedWords > 0
       ? `${Math.max(0, Math.round((1 - baseline.wordCount / jsOnly.renderedWords) * 100))}% of the text a browser renders (${baseline.wordCount} of ${jsOnly.renderedWords} words) never reaches them`
-      : "the raw HTML is an application shell, so they get almost nothing";
+      : `the raw HTML is an application shell (${baseline.wordCount} words) and their rows carry at most ${mostWords} words`;
     findings.push({
       level: "warn",
       message: `JavaScript-only content for ${jsDependent.join(", ")}: ${detail}, because these crawlers do not run JavaScript.`,
@@ -527,6 +544,15 @@ export function collectFindings(
     });
   }
 
+  // A page that is thin for the browser's plain request is not thin for
+  // crawlers when they were served a real one: www.instagram.com answers every
+  // crawler with a 122-word login page while a plain browser request gets a
+  // 1-word shell (27 Dec 2026). "Thin pages are hard for any crawler to make
+  // sense of" was then false for all eight crawlers, and the advice told the
+  // owner to move copy into a server response that already carried it.
+  const answered = results.filter((b) => b.error === null && b.status !== null && b.status < 400);
+  const crawlersGotThePage = spaShell && answered.length > 0 && answered.every((b) => b.wordCount >= 30);
+
   if (
     baseline.error === null &&
     baseline.status !== null &&
@@ -540,7 +566,7 @@ export function collectFindings(
         message:
           "The raw HTML has no readable text at all. Either the page is a JavaScript shell or it is not HTML.",
       });
-    } else if (baseline.wordCount > 0 && baseline.wordCount < 30) {
+    } else if (baseline.wordCount > 0 && baseline.wordCount < 30 && !crawlersGotThePage) {
       // A challenge page is three or four words by design, and a refusal or
       // error page is the gate's words, not the site's copy; calling either a
       // thin page sends a site owner to rewrite text no crawler ever received.

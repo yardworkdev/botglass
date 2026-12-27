@@ -87,6 +87,17 @@ const WAF_CHALLENGE_PAGE = `<!DOCTYPE html><html lang="en"><head><meta charset="
 <script nonce="abc">AwsWafIntegration.saveReferrer();AwsWafIntegration.getToken().then(t=>{window.location.reload();});</script>
 <noscript><h1>JavaScript is disabled</h1>In order to continue, we need to verify that you're not a robot. This requires JavaScript.</noscript></body></html>`;
 
+/**
+ * What www.instagram.com answered on 27 Dec 2026: a plain Chrome user agent
+ * got a 1-word application shell, every crawler user agent got a server-rendered
+ * login page of about 120 words in the HTML (title, prompt, form labels, footer
+ * links). The crawler is not waiting for JavaScript; it received a different page.
+ */
+const LOGIN_PAGE_FOR_CRAWLERS = `Log in to see photos and videos from your friends and the people you follow.
+Mobile number, username or email address. Password. Forgot password? Log in with Facebook.
+Create new account. Meta. About. Blog. Jobs. Help. API. Privacy. Terms. Imprint. Locations.
+Popular. Instagram Lite. Meta AI. Threads. Contact Uploading and Non-Users.`;
+
 /** robots.txt that declares training allowed. */
 const ROBOTS_ALLOW = `User-agent: *
 Allow: /
@@ -149,6 +160,14 @@ export async function startFixture(): Promise<Fixture> {
         return send(200, page("Thin page", "<p>Almost no words here.</p>"));
       case "/client-only":
         return send(200, SHELL);
+      // What www.instagram.com answered on 27 Dec 2026: a browser user agent
+      // gets the 1-word application shell, every crawler gets a server-rendered
+      // login page. The crawler is not waiting for JavaScript — it got a
+      // different page in the HTML, and the report must not call its row
+      // js-dependent or say it "gets almost nothing".
+      case "/shell-for-browser":
+        if (/Chrome\//.test(ua)) return send(200, SHELL);
+        return send(200, page("Log in", paragraphs(LOGIN_PAGE_FOR_CRAWLERS)));
       case "/app.js":
         return send(200, "document.getElementById('root').textContent='app';", "text/javascript");
       case "/cloaked":

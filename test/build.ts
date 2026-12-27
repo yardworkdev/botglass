@@ -40,6 +40,8 @@ export interface PageInput {
   /** [bot name, verdict] pairs; the same bots become the page's bot results. */
   verdicts?: Array<[string, Verdict]>;
   botStatuses?: Record<string, number | null>;
+  /** Word count per bot, when the page's shape depends on it (e.g. a shell to the browser, a page to crawlers). */
+  botWords?: Record<string, number>;
   /** Transport error per bot, when the request never produced a response. */
   botErrors?: Record<string, string>;
   /** Bot-management product named per bot, when the response carried one. */
@@ -62,7 +64,11 @@ export function makePage(input: PageInput = {}): PageReport {
     // `?? 200` would swallow an explicit null, and null means "no answer at all".
     const statuses = input.botStatuses;
     const status = statuses && verdict.bot in statuses ? statuses[verdict.bot]! : 200;
-    const built = makeBot(verdict.bot, status, verdict.verdict === "js-dependent" ? 3 : 100);
+    const built = makeBot(
+      verdict.bot,
+      status,
+      input.botWords?.[verdict.bot] ?? (verdict.verdict === "js-dependent" ? 3 : 100),
+    );
     const error = input.botErrors?.[verdict.bot];
     const withError = error === undefined ? built : { ...built, error };
     const mitigation = input.mitigations?.[verdict.bot];

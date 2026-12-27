@@ -73,6 +73,13 @@ function pageAdvice(page: PageReport, alreadyMentionsJs: boolean, alreadyMention
     out.push(`The page itself returned HTTP ${page.httpStatus} to a normal browser.`);
   }
   const baselineWords = page.baseline.wordCount;
+  // A shell for the browser's plain request, but a real page for every crawler
+  // that answered (www.instagram.com, 27 Dec 2026): telling the owner to put
+  // the main copy in the server response is advice about a page the crawlers
+  // did not get, and it sat next to eight `ok` rows carrying 122 words each.
+  const answered = page.bots.filter((bot) => bot.error === null && bot.status !== null && bot.status < 400);
+  const crawlersGotThePage =
+    baselineWords < 30 && answered.length > 0 && answered.every((bot) => bot.wordCount >= 30);
   // A fetch that failed measured nothing, and word count is not a content
   // finding: advice about moving copy out of a script is wrong when the page
   // never arrived. A challenge page is the same case — its word count measures
@@ -84,7 +91,8 @@ function pageAdvice(page: PageReport, alreadyMentionsJs: boolean, alreadyMention
     page.httpStatus !== null &&
     page.httpStatus >= 200 &&
     page.httpStatus < 300 &&
-    baselineWords < THIN_PAGE_WORDS
+    baselineWords < THIN_PAGE_WORDS &&
+    !crawlersGotThePage
   ) {
     out.push(
       `Only ${baselineWords} words of text in the HTML: put the page's main copy in the server response, not behind a script.`,

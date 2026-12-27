@@ -86,10 +86,18 @@ test("a healthy page has no advice", () => {
 });
 
 test("thin pages get page-level advice even when the verdict is ok", () => {
-  const page = makePage({ verdicts: [["GPTBot", "ok"]], baselineWords: 3 });
+  const page = makePage({ verdicts: [["GPTBot", "ok"]], baselineWords: 3, botWords: { GPTBot: 3 } });
   const advice = adviceForPage(page);
   assert.equal(advice.length, 1);
   assert.match(advice[0] as string, /Only 3 words of text/);
+});
+
+test("a shell to the browser with a real page to crawlers gets no thin-page advice", () => {
+  // www.instagram.com, 27 Dec 2026: 1-word shell to a plain browser request,
+  // 122-word login page to every crawler. The advice would tell the owner to
+  // server-render copy the crawlers already receive.
+  const page = makePage({ verdicts: [["GPTBot", "ok"]], baselineWords: 1, botWords: { GPTBot: 122 } });
+  assert.deepEqual(adviceForPage(page), []);
 });
 
 test("advice is capped at five lines so it stays readable", () => {
