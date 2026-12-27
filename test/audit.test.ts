@@ -266,6 +266,29 @@ test("without a renderer the shell is flagged as a heuristic js-dependent", asyn
   assert.ok(report.findings.some((f) => /Application|application shell/.test(f.message)));
 });
 
+test("a crawler served a real page while the browser gets an app shell is not js-dependent", async () => {
+  // www.instagram.com, 27 Dec 2026: a plain browser request got a 1-word
+  // application shell, every crawler got a 120-word server-rendered login page.
+  // 0.4.15 called all eight rows js-dependent ("the raw HTML is an application
+  // shell (1 words)") and warned that they "get almost nothing", next to rows
+  // whose own word count said 120.
+  const report = await auditUrl(`${fixture.base}/shell-for-browser`, one("GPTBot"), options);
+  const verdict = report.verdicts[0];
+  assert.ok(report.baseline.wordCount < 30, `plain browser request: ${report.baseline.wordCount} words`);
+  assert.ok((report.bots[0]?.wordCount ?? 0) >= 30, `crawler words: ${report.bots[0]?.wordCount}`);
+  assert.equal(verdict?.verdict, "ok");
+  assert.equal(verdict?.confidence, "measured");
+  assert.match(verdict?.reason ?? "", /server-rendered content/);
+  assert.ok(
+    !report.findings.some((f) => /almost nothing|JavaScript-only content/.test(f.message)),
+    report.findings.map((f) => f.message).join(" | "),
+  );
+  const text = report.findings.map((f) => f.message).join("\n");
+  assert.doesNotMatch(text, /Thin pages are hard/, "crawlers got a 122-word page, not the 1-word shell");
+  assert.doesNotMatch(report.advice.join(" "), /put the page's main copy in the server response/);
+  assert.match(text, /application shell \(\d+ words/, "the shell note about the browser request stays");
+});
+
 test("a failing renderer is reported as a warning, not a crash", async () => {
   const report = await auditUrl(`${fixture.base}/ssr`, one("GPTBot"), {
     ...options,
@@ -539,10 +562,22 @@ test("js-dependent wins over ok but not over cloaking", () => {
   assert.equal(decideVerdict({ bot: cloaked, baseline, jsOnly, ...noShell }).verdict, "cloaked");
 });
 
-test("the shell heuristic never overrides a measured render", () => {
-  const ok = decideVerdict({ bot: fakeBot(), baseline, jsOnly: null, spaShell: true });
-  assert.equal(ok.verdict, "js-dependent");
-  assert.equal(ok.confidence, "heuristic");
+test("the shell heuristic covers a shell-sized crawler row, not one that got a page", () => {
+  // A shell that is really one: the browser's plain request carries 2 words.
+  const shellBaseline = fakeBot({ bot: BASELINE.name, text: "App shell", wordCount: 2, similarityToBaseline: null });
+  const shell = fakeBot({ wordCount: 2, text: "App shell", similarityToBaseline: 1 });
+  const js = decideVerdict({ bot: shell, baseline: shellBaseline, jsOnly: null, spaShell: true });
+  assert.equal(js.verdict, "js-dependent");
+  assert.equal(js.confidence, "heuristic");
+
+  // www.instagram.com, 27 Dec 2026: every crawler got a 120-word server-rendered
+  // login page while the plain browser request got the 2-word shell.
+  const page = fakeBot({ wordCount: 120, text: "Log in to see photos", similarityToBaseline: null });
+  const got = decideVerdict({ bot: page, baseline: shellBaseline, jsOnly: null, spaShell: true });
+  assert.equal(got.verdict, "ok");
+  assert.equal(got.confidence, "measured");
+  assert.match(got.reason, /120 words/);
+  assert.match(got.reason, /application shell \(2 words\)/);
 });
 
 test("an empty 200 to the bot while a browser gets text is cloaked", () => {
