@@ -98,6 +98,29 @@ Mobile number, username or email address. Password. Forgot password? Log in with
 Create new account. Meta. About. Blog. Jobs. Help. API. Privacy. Terms. Imprint. Locations.
 Popular. Instagram Lite. Meta AI. Threads. Contact Uploading and Non-Users.`;
 
+/**
+ * What Anubis answered on 28 Dec 2026 on lore.kernel.org, git.kernel.org,
+ * bugzilla.kernel.org, src.fedoraproject.org and anubis.techaro.lol itself:
+ * HTTP 200 and a small HTML page carrying the proof-of-work challenge as JSON
+ * in <script id="anubis_challenge">. The text is the gate's own explanation
+ * (65 to 186 words depending on the version), never the site's content — and
+ * 0.4.15 printed "ok — server-rendered content, bot allowed" for every row.
+ */
+const ANUBIS_CHALLENGE = `<!doctype html><html lang="en"><head><title>Making sure you&#39;re not a bot!</title>
+<link rel="stylesheet" href="/.within.website/x/xess/xess.min.css?cachebuster=v1.29.1">
+<meta name="robots" content="noindex,nofollow">
+<script id="anubis_version" type="application/json">"v1.29.1"</script>
+<script id="anubis_challenge" type="application/json">{"rules":{"algorithm":"metarefresh","difficulty":1},"challenge":{"issuedAt":"2026-12-28T11:33:43Z","id":"01a2bc6d-851a-7991-97bd-d3c04a5f7d5d","method":"metarefresh","difficulty":1}}</script>
+<script id="anubis_base_prefix" type="application/json">""</script>
+</head><body id="top"><main><h1 id="title">Making sure you&#39;re not a bot!</h1>
+<div><img src="/.within.website/x/cmd/anubis/static/img/pensive.webp" alt=""><p>Loading...</p>
+<p>Please wait a moment while we ensure the security of your connection.</p></div>
+<p>Anubis could not load its JavaScript. The server may be overloaded. Please reload the page to try again. This is a measure against bots and malicious requests similar to a CAPTCHA. However, instead of having to do work yourself, your browser is given a calculation task that it has to solve to ensure that it is a valid client. This concept is called Proof of Work. The task is calculated in a few seconds and you are granted access.</p>
+<footer><p>Protected by Anubis From Techaro. Made with love in Canada.</p>
+<p>Mascot design by CELPHASE.</p>
+<p>This website is running Anubis version v1.29.1.</p></footer></main>
+<script src="/.within.website/x/cmd/anubis/static/js/main.mjs"></script></body></html>`;
+
 /** robots.txt that declares training allowed. */
 const ROBOTS_ALLOW = `User-agent: *
 Allow: /
@@ -253,6 +276,17 @@ export async function startFixture(): Promise<Fixture> {
           return res.end();
         }
         return send(200, page("Server-rendered article", paragraphs(ARTICLE)));
+      // Anubis answers HTTP 200 with its proof-of-work page to every client
+      // that has not solved a challenge — a browser solves it in JavaScript,
+      // a crawler never does. Measured on anubis.techaro.lol, 28 Dec 2026.
+      case "/anubis-challenge":
+        return send(200, ANUBIS_CHALLENGE);
+      // A site that put an Anubis ALLOW rule in front of browser user agents
+      // and left the crawlers to be challenged: the browser gets the article,
+      // every crawler gets the proof-of-work page.
+      case "/anubis-for-crawlers":
+        if (/Chrome\//.test(ua)) return send(200, page("Server-rendered article", paragraphs(ARTICLE)));
+        return send(200, ANUBIS_CHALLENGE);
       case "/refused":
         return send(403, page("Access denied", "<p>You have been blocked.</p>"));
       // Built for browsers, stripped for everything else. The rule is the

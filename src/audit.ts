@@ -30,6 +30,16 @@ import type {
  */
 const CHALLENGE_PAGE_WORDS = 50;
 
+/**
+ * Anubis prints an explanation on its challenge page, so the gate carries 65
+ * to 186 words (measured 28 Dec 2026, en, with and without the no-JavaScript
+ * fallback) — more than the 50-word guard allows. Its signature is markup, a
+ * JSON challenge in <script id="anubis_challenge">, so the guard is not what
+ * identifies it; a documentation page quoting that markup is what the ceiling
+ * keeps out.
+ */
+const ANUBIS_CHALLENGE_PAGE_WORDS = 300;
+
 export interface RobotsCache {
   available: boolean;
   url: string;
@@ -149,7 +159,7 @@ export function decideVerdict(input: VerdictInput): BotVerdict {
   // plain curl request got 2.7 MB, and 0.4.10 called that row "ok —
   // server-rendered content" because an empty page compares equal to an empty
   // baseline.
-  if (isChallengeMitigation(bot.mitigation) && bot.wordCount < CHALLENGE_PAGE_WORDS) {
+  if (isChallengeMitigation(bot.mitigation) && bot.wordCount < (bot.mitigation === "Anubis challenge" ? ANUBIS_CHALLENGE_PAGE_WORDS : CHALLENGE_PAGE_WORDS)) {
     const words = bot.wordCount === 0 ? "no page text" : `${bot.wordCount} words`;
     return {
       bot: name,
@@ -393,6 +403,15 @@ export function collectFindings(
     findings.push({
       level: "error",
       message: `A browser cannot load this URL either (${baseline.error}). Fix that first.`,
+    });
+  } else if (baseline.mitigation === "Anubis challenge") {
+    // Anubis is a proof-of-work bot wall the site runs itself; it answers HTTP
+    // 200 with its own page and decides who is challenged by user-agent rules
+    // in its policy file — not by IP verification, which is how a CDN exempts
+    // crawlers, and not by robots.txt.
+    findings.push({
+      level: "error",
+      message: `A plain request met the Anubis challenge (HTTP ${baseline.status}, ${baseline.wordCount} words): this site is behind Anubis, a proof-of-work bot wall, and the page that answered is the gate, not the content. Nothing below is a content verdict until a browser has solved the challenge. Anubis decides by the user-agent rules in its policy file (anubis.techaro.lol), not by robots.txt.`,
     });
   } else if (isChallengeMitigation(baseline.mitigation)) {
     // The page a reader is supposed to audit is behind the challenge, so every

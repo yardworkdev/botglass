@@ -483,6 +483,48 @@ test("an AWS WAF challenge served in the body is challenged, not ok", async () =
   assert.match(advice, /verified-bot rule/);
 });
 
+/**
+ * Regression: Anubis (anubis.techaro.lol) answers HTTP 200 with a small
+ * proof-of-work page that carries its challenge in <script id="anubis_challenge">
+ * — and prints an explanation, so the page has 65 to 186 words, more than the
+ * 50-word guard that identifies other interstitials. On 28 Dec 2026
+ * lore.kernel.org, git.kernel.org, bugzilla.kernel.org, src.fedoraproject.org and
+ * anubis.techaro.lol all got "ok — server-rendered content, bot allowed" on every
+ * row from 0.4.15, because nothing recognised the gate.
+ */
+test("an Anubis challenge is its own verdict, never ok", async () => {
+  const report = await auditUrl(`${fixture.base}/anubis-challenge`, BOTS, options);
+  assert.equal(report.baseline.wordCount > 50, true, "the interstitial is longer than the 50-word guard");
+  assert.equal(report.verdicts.length, 8);
+  for (const verdict of report.verdicts) {
+    assert.equal(verdict.verdict, "challenged", `${verdict.bot}: ${verdict.reason}`);
+    assert.match(verdict.reason, /Anubis challenge/);
+    assert.match(verdict.reason, /not your content/);
+  }
+  const text = report.findings.map((f) => f.message).join("\n");
+  assert.match(text, /A plain request met the Anubis challenge/);
+  assert.match(text, /user-agent rules in its policy file/, "Anubis is not exempted by IP like a CDN");
+  assert.doesNotMatch(text, /Thin pages are hard/, "the gate's own explanation is not thin copy");
+  const advice = report.advice.join(" ");
+  assert.match(advice, /Anubis's bot policy/);
+  assert.doesNotMatch(advice, /put the page's main copy in the server response/);
+});
+
+test("an Anubis challenge served only to crawlers is challenged, not cloaked", async () => {
+  const report = await auditUrl(`${fixture.base}/anubis-for-crawlers`, one("GPTBot"), options);
+  assert.equal(report.baseline.status, 200);
+  assert.equal(report.baseline.wordCount > 40, true, "the browser gets a real page");
+  const verdict = report.verdicts[0];
+  assert.equal(verdict?.verdict, "challenged", verdict?.reason);
+  assert.equal(verdict?.confidence, "measured");
+  assert.match(verdict?.reason ?? "", /Anubis challenge/);
+  assert.ok(
+    report.findings.some((f) => /^GPTBot met Anubis challenge instead of the page/.test(f.message)),
+    "the finding names the gate and the crawler",
+  );
+  assert.match(report.advice.join(" "), /Anubis's bot policy/);
+});
+
 test("an empty body with no challenge signature is an error, not ok", async () => {
   const report = await auditUrl(`${fixture.base}/empty`, one("GPTBot"), options);
   assert.equal(report.baseline.wordCount, 0);

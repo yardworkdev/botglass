@@ -86,6 +86,35 @@ test("a DataDome interstitial is named", () => {
 });
 
 /**
+ * Anubis (anubis.techaro.lol) answers HTTP 200 with a proof-of-work page that
+ * carries its challenge as JSON in <script id="anubis_challenge">. Measured on
+ * lore.kernel.org, git.kernel.org, bugzilla.kernel.org, src.fedoraproject.org
+ * and anubis.techaro.lol on 28 Dec 2026.
+ */
+test("an Anubis proof-of-work page is named from its challenge script", () => {
+  const page =
+    `<!doctype html><html lang="en"><head><title>Making sure you&#39;re not a bot!</title>` +
+    `<link rel="stylesheet" href="/.within.website/x/xess/xess.min.css">` +
+    `<script id="anubis_version" type="application/json">"v1.29.1"</script>` +
+    `<script id="anubis_challenge" type="application/json">{"rules":{"algorithm":"metarefresh"}}</script>` +
+    `</head><body id="top"><main><h1>Making sure you&#39;re not a bot!</h1></main></body></html>`;
+  assert.equal(edgeMitigation({ server: "nginx" }, page), "Anubis challenge");
+  assert.equal(isChallengeMitigation("Anubis challenge"), true);
+});
+
+test("a page that only talks about Anubis is not the challenge page", () => {
+  assert.equal(
+    edgeMitigation({ server: "nginx" }, "<p>The site runs Anubis to keep scrapers out.</p>"),
+    null,
+  );
+  // A single quoted attribute from the markup is not the gate either.
+  assert.equal(
+    edgeMitigation({ server: "nginx" }, `<p>A challenge script with id="anubis_challenge" is injected.</p>`),
+    null,
+  );
+});
+
+/**
  * AWS WAF writes nothing in the body — its challenge is a header and an empty
  * response — so a detector that reads only the body misses the largest CDN.
  */

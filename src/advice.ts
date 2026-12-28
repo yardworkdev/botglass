@@ -206,7 +206,9 @@ export function adviceForPage(page: PageReport): string[] {
       page.bots.find((bot) => challenged.includes(bot.bot) && bot.mitigation !== null)?.mitigation ??
       "a challenge";
     out.push(
-      `${listBots(challenged)} met ${edge} instead of the page: no AI crawler solves a JavaScript challenge, so allow the crawlers you want at the edge (a verified-bot rule) or serve the page before any challenge rule applies.`,
+      edge === "Anubis challenge"
+        ? `${listBots(challenged)} met the Anubis challenge instead of the page: no AI crawler solves a proof-of-work challenge, so allow the crawlers you want in Anubis's bot policy (an ALLOW rule matching their user agent) or serve the page before the challenge applies.`
+        : `${listBots(challenged)} met ${edge} instead of the page: no AI crawler solves a JavaScript challenge, so allow the crawlers you want at the edge (a verified-bot rule) or serve the page before any challenge rule applies.`,
     );
   }
   const generic = groups.get("ua-generic");

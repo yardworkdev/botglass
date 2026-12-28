@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+- **An Anubis proof-of-work page is a challenge, not "server-rendered content".** Anubis
+  (anubis.techaro.lol) is an open-source bot wall that answers `200` with a small HTML page carrying
+  its challenge as JSON in `<script id="anubis_challenge">`; a browser solves the proof-of-work in
+  JavaScript and a crawler never does. On 28 December 2026 a sweep of live sites found
+  lore.kernel.org, git.kernel.org, bugzilla.kernel.org, src.fedoraproject.org and anubis.techaro.lol
+  all answering 0.4.15 with that page, and the report printed `ok — server-rendered content, bot
+  allowed` on every row and `No crawler-visible problem found on this URL.` — the gate's own
+  explanation counted as the site's copy. The challenge script plus Anubis's version or asset marker
+  is now named `Anubis challenge`; its rows read `challenged`; the report says the page sits behind
+  an Anubis policy file rather than a CDN's IP verification, and the fix line points at Anubis's bot
+  policy. Anubis's interstitial runs from 65 to 186 words, so that one product is recognised by its
+  markup with a 300-word ceiling instead of the 50-word guard that identifies the other products'
+  pages. 239 tests; the three new regression tests that assert the gate is recognised fail on
+  4ff982c and pass here.
 - **A crawler served a real page is no longer called js-dependent because the browser's request got
   an app shell.** A 27 December sweep of 27 live sites caught one shape the shell heuristic got
   wrong: www.instagram.com answers a plain browser request with a 1-word application shell and every
