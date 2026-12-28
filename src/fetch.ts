@@ -55,6 +55,21 @@ export function edgeMitigation(headers: Record<string, string>, body: string): s
   // (8.8 kB, no readable text, `AwsWafIntegration.getToken()` in the script).
   // Without this the 202 compared equal to an empty baseline and came out `ok`.
   if (/AwsWafIntegration\./.test(body)) return "AWS WAF challenge";
+  // Anubis (anubis.techaro.lol) is an open-source proof-of-work gate in front of
+  // a site. It answers HTTP 200 with a small HTML page whose head carries the
+  // challenge as JSON in <script id="anubis_challenge"> and loads its script
+  // from /.within.website/x/. Measured 28 Dec 2026: lore.kernel.org,
+  // git.kernel.org, bugzilla.kernel.org, src.fedoraproject.org and
+  // anubis.techaro.lol all answered botglass with that page, and 0.4.15 called
+  // it `ok — server-rendered content, bot allowed` on every row. The script id
+  // plus the version or asset marker is the challenge document itself, not a
+  // phrase that can sit inside an article's text.
+  if (
+    /id="anubis_challenge"/.test(body) &&
+    (/id="anubis_version"/.test(body) || /within\.website\/x\//.test(body))
+  ) {
+    return "Anubis challenge";
+  }
   const cloudflareMarker = /__cf_chl|cf-chl-|cf-browser-verification|Just a moment/.test(body);
   if (headers["cf-mitigated"] !== undefined || (isCloudflare(headers) && cloudflareMarker)) {
     return "Cloudflare challenge";
@@ -95,6 +110,7 @@ const CHALLENGE_MITIGATIONS = new Set([
   "HUMAN challenge",
   "AWS WAF challenge",
   "AWS WAF captcha",
+  "Anubis challenge",
 ]);
 
 export function isChallengeMitigation(name: string | null): boolean {

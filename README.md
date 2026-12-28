@@ -157,7 +157,7 @@ The exit code stays 0 until you ask for a gate with `--fail-on` or `--max-js-onl
 | `js-dependent` | content arrives only after JavaScript | measured with `--render` (raw text under half of the rendered text, rendered page at least 50 words), otherwise a labelled heuristic (near-empty body plus an app mount node) |
 | `ua-generic` | the page is stripped for every client that is not a browser, so this crawler is not being singled out | a plain `curl` request receives the same short page (same text, or word counts within a few words of each other) while a browser gets materially more — the rule in front of the site is about clients, not about this crawler |
 | `cloaked` | the crawler gets different or far less text than a browser, and not because it is a bot | 5-word-shingle Jaccard similarity below 0.5 with at least 30 words on both sides, or a browser page of 100+ words while the crawler gets under a fifth — and the short page is *not* the one a plain `curl` request gets |
-| `challenged` | the edge answered a challenge page, not the content | a recognised challenge product signed the response and the text inside it is under 50 words (AWS WAF answers `202` with `x-amzn-waf-action: challenge`, or `202` whose script-only body calls `AwsWafIntegration`) — the request never reached the origin, and answering a JavaScript challenge is something no crawler does |
+| `challenged` | the edge answered a challenge page, not the content | a recognised challenge product signed the response and the text inside it is the interstitial itself — under 50 words for a CDN or WAF (AWS WAF answers `202` with `x-amzn-waf-action: challenge`, or `202` whose script-only body calls `AwsWafIntegration`; Cloudflare, Vercel, DataDome, HUMAN), or Anubis's own proof-of-work page (`<script id="anubis_challenge">`, 65–186 words) — the request never reached the origin, and answering a challenge is something no crawler does |
 | `robots-blocked` | robots.txt forbids this crawler here | RFC 9309 matching: longest path wins, `Allow` wins ties, `*` groups respected |
 | `ua-blocked` | the server refuses the crawler | any 4xx for the bot while a plain request gets 2xx — the standard refusal codes (401/403/406/429/451) on their own, and any other 4xx (spiegel.de's 471, x.com's 402) when only the crawler gets it |
 | `error` | nothing useful to say about the content | no answer at all, a 5xx, or the same failure for a plain request too — including an edge that refuses both, named when its signature is recognised |
@@ -326,12 +326,15 @@ it after comparing, so the next run measures against the newest state.
   no bot-management rule names. Without it the tool can only compare a crawler to a browser, and a
   page stripped for every bot reads as cloaking aimed at one; with it, `ua-generic` says which. When
   that request fails or is refused, the verdicts fall back to the browser comparison.
-- **A challenge is a gate, not the page.** When AWS WAF, Cloudflare, Vercel, DataDome or HUMAN
+- **A challenge is a gate, not the page.** When AWS WAF, Cloudflare, Vercel, DataDome, HUMAN or Anubis
   answers a client with a challenge instead of content, the row says `challenged` and names the
   product; nothing was served to that client, so there is no text to compare. AWS WAF sends it as
   `202` with an empty body and `x-amzn-waf-action: challenge`, or as a `202` whose script-only body
   calls `AwsWafIntegration` (booking.com, 25 December 2026); both signatures are read, because the
-  header is not always there.
+  header is not always there. Anubis (anubis.techaro.lol) answers `200` with a small HTML page that
+  carries the challenge in `<script id="anubis_challenge">` (lore.kernel.org, src.fedoraproject.org,
+  28 December 2026): a browser solves the proof-of-work in JavaScript and a crawler does not, so what
+  arrives is the gate — and its own explanation, 65 to 186 words, is not the site's copy.
 - **One fetch is a snapshot.** CDNs, A/B tests and bot management change answers; amazon.de gave four
   different answers to ten identical requests in one minute on 9 Dec 2026. When the first request meets
   a challenge the audit asks once more and reports it if the answer changed — the report prints the
