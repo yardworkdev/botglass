@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+- **A crawler that an Anubis policy lets through is no longer called a stripped page.** Anubis
+  decides by user-agent rules, and some sites use them the other way round: gcc.gnu.org/bugzilla
+  and gitlab.freedesktop.org answered a plain browser request with the proof-of-work page (HTTP 200,
+  222 words of the gate's own explanation) while CCBot received the real page (101 and 62 words) and
+  a plain curl got the same page. 0.4.15 compared the crawler with the gate's word count, called the
+  real page `ua-generic` — *"the same stripped page goes to every client that is not a browser"*,
+  *"against 222 to a browser"* — and told the owner to *"serve the page text in the HTML for all
+  clients"*, copy the crawler already had. When the plain request met a challenge page, a crawler
+  that was served a page is now `ok` with a reason that names both counts
+  (*"HTTP 200 with 101 words for the crawler while a plain browser request met the Anubis challenge
+  (222 words): the gate let this crawler through to the page"*), and the baseline finding says the
+  rows show what the policy sent each crawler instead of calling everything below unmeasured.
+  241 tests; the two new regression tests fail on b41c7ce and pass here.
 - **An Anubis proof-of-work page is a challenge, not "server-rendered content".** Anubis
   (anubis.techaro.lol) is an open-source bot wall that answers `200` with a small HTML page carrying
   its challenge as JSON in `<script id="anubis_challenge">`; a browser solves the proof-of-work in

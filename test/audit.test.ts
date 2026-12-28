@@ -1,7 +1,7 @@
 import { after, before, test } from "node:test";
 import assert from "node:assert/strict";
 import { auditUrl, collectFindings, decideVerdict } from "../src/audit.js";
-import { BASELINE, BOTS, selectBots } from "../src/bots.js";
+import { BASELINE, BOTS, CONTROL, selectBots } from "../src/bots.js";
 import type { BotResult, JsOnlyReport, RenderResult } from "../src/types.js";
 import { makeBot } from "./build.js";
 import { startFixture, type Fixture } from "./fixture.js";
@@ -523,6 +523,48 @@ test("an Anubis challenge served only to crawlers is challenged, not cloaked", a
     "the finding names the gate and the crawler",
   );
   assert.match(report.advice.join(" "), /Anubis's bot policy/);
+});
+
+/**
+ * Regression: an Anubis policy that challenges browser user agents and lets a
+ * named crawler through. Measured 28 Dec 2026 on gcc.gnu.org/bugzilla and
+ * gitlab.freedesktop.org: any "Mozilla" user agent (the browser, GPTBot,
+ * Googlebot, ClaudeBot …) got the proof-of-work page (HTTP 200, 222 words),
+ * while CCBot and a plain curl got the real page. 0.4.15 called that real page
+ * a "stripped page every non-browser client receives" (ua-generic) and printed
+ * "while a browser gets 222" — the 222 words are the gate, not the site.
+ */
+test("a crawler let through an Anubis gate is ok, not a stripped page", async () => {
+  const report = await auditUrl(`${fixture.base}/anubis-allows-ccbot`, BOTS, options);
+  assert.equal(report.baseline.wordCount > 50, true, "the gate answered the browser request");
+  assert.equal(report.verdicts.length, 8);
+  const ccbot = report.verdicts.find((v) => v.bot === "CCBot");
+  assert.equal(ccbot?.verdict, "ok", ccbot?.reason);
+  assert.match(ccbot?.reason ?? "", /Anubis challenge/);
+  assert.match(ccbot?.reason ?? "", /let this crawler through/);
+  assert.doesNotMatch(ccbot?.reason ?? "", /stripped page/);
+  for (const verdict of report.verdicts.filter((v) => v.bot !== "CCBot")) {
+    assert.equal(verdict.verdict, "challenged", `${verdict.bot}: ${verdict.reason}`);
+  }
+  const text = report.findings.map((f) => f.message).join("\n");
+  assert.match(text, /A plain request met the Anubis challenge/);
+  assert.match(text, /rows below show what that policy sent each crawler/);
+  assert.doesNotMatch(text, /plain curl request gets/);
+  const advice = report.advice.join(" ");
+  assert.match(advice, /Anubis's bot policy/);
+  assert.doesNotMatch(advice, /stripped page every non-browser client receives/);
+});
+
+test("an Anubis gate is not compared as if its words were the browser's page", () => {
+  // The gate's own explanation is longer than the real page CCBot got (101
+  // words against 222); without the guard this reads as a stripped page.
+  const gate = fakeBot({ bot: BASELINE.name, wordCount: 222, mitigation: "Anubis challenge", similarityToBaseline: null });
+  const ccbot = fakeBot({ bot: "CCBot", wordCount: 101, similarityToBaseline: 0.1 });
+  const control = fakeBot({ bot: CONTROL.name, wordCount: 101, similarityToBaseline: 0.1 });
+  const verdict = decideVerdict({ bot: ccbot, baseline: gate, control, jsOnly: null, ...noShell });
+  assert.equal(verdict.verdict, "ok", verdict.reason);
+  assert.match(verdict.reason, /Anubis challenge \(222 words\)/);
+  assert.doesNotMatch(verdict.reason, /stripped page/);
 });
 
 test("an empty body with no challenge signature is an error, not ok", async () => {
