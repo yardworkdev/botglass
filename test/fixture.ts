@@ -281,6 +281,13 @@ export async function startFixture(): Promise<Fixture> {
       // a crawler never does. Measured on anubis.techaro.lol, 28 Dec 2026.
       case "/anubis-challenge":
         return send(200, ANUBIS_CHALLENGE);
+      // What gcc.gnu.org/bugzilla and gitlab.freedesktop.org answered on
+      // 28 Dec 2026: Anubis's policy challenges browser, GPTBot, Googlebot,
+      // ClaudeBot and meta-externalagent user agents and serves the real page
+      // to CCBot and a plain curl.
+      case "/anubis-allows-ccbot":
+        if (/CCBot|^curl\//i.test(ua)) return send(200, page("Server-rendered article", paragraphs(ARTICLE)));
+        return send(200, ANUBIS_CHALLENGE);
       // A site that put an Anubis ALLOW rule in front of browser user agents
       // and left the crawlers to be challenged: the browser gets the article,
       // every crawler gets the proof-of-work page.

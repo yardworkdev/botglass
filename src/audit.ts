@@ -241,6 +241,29 @@ export function decideVerdict(input: VerdictInput): BotVerdict {
     };
   }
 
+  // A plain browser request can meet a bot wall while the site still lets a
+  // named crawler through. gcc.gnu.org/bugzilla and gitlab.freedesktop.org
+  // answer any "Mozilla" user agent with the Anubis proof-of-work page (HTTP
+  // 200, the gate's own explanation, 222 words measured 28 Dec 2026) and serve
+  // CCBot and a plain curl the real page (101 and 62 words). Using the gate's
+  // word count as "what a browser gets" called that real page a stripped one
+  // (ua-generic) and told the owner to serve copy the crawler already had.
+  const baselineIsChallenge =
+    isChallengeMitigation(baseline.mitigation) &&
+    baseline.wordCount <
+      (baseline.mitigation === "Anubis challenge" ? ANUBIS_CHALLENGE_PAGE_WORDS : CHALLENGE_PAGE_WORDS);
+  if (baselineIsChallenge) {
+    return {
+      bot: name,
+      verdict: "ok",
+      reason:
+        bot.wordCount === 0
+          ? `HTTP ${bot.status} with no readable text for the crawler while a plain browser request met the ${baseline.mitigation} (${baseline.wordCount} words): the gate let this crawler through to a page without server-rendered copy`
+          : `HTTP ${bot.status} with ${bot.wordCount} words for the crawler while a plain browser request met the ${baseline.mitigation} (${baseline.wordCount} words): the gate let this crawler through to the page`,
+      confidence: "measured",
+    };
+  }
+
   // Two shapes of "the crawler did not get the page the browser got":
   //  - different text at comparable volume (the classic per-UA template),
   //  - a stub against a substantial browser page. The second one used to slip
@@ -409,9 +432,14 @@ export function collectFindings(
     // 200 with its own page and decides who is challenged by user-agent rules
     // in its policy file — not by IP verification, which is how a CDN exempts
     // crawlers, and not by robots.txt.
+    const letThrough = verdicts.some((v) => v.verdict === "ok" || v.verdict === "js-dependent" || v.verdict === "cloaked" || v.verdict === "ua-generic");
     findings.push({
       level: "error",
-      message: `A plain request met the Anubis challenge (HTTP ${baseline.status}, ${baseline.wordCount} words): this site is behind Anubis, a proof-of-work bot wall, and the page that answered is the gate, not the content. Nothing below is a content verdict until a browser has solved the challenge. Anubis decides by the user-agent rules in its policy file (anubis.techaro.lol), not by robots.txt.`,
+      message: `A plain request met the Anubis challenge (HTTP ${baseline.status}, ${baseline.wordCount} words): this site is behind Anubis, a proof-of-work bot wall, and the page that answered the browser is the gate, not the content. ${
+        letThrough
+          ? "Anubis decides by the user-agent rules in its policy file (anubis.techaro.lol), not by robots.txt; the rows below show what that policy sent each crawler."
+          : "Nothing below is a content verdict until a browser has solved the challenge. Anubis decides by the user-agent rules in its policy file (anubis.techaro.lol), not by robots.txt."
+      }`,
     });
   } else if (isChallengeMitigation(baseline.mitigation)) {
     // The page a reader is supposed to audit is behind the challenge, so every
