@@ -70,6 +70,20 @@ export function edgeMitigation(headers: Record<string, string>, body: string): s
   ) {
     return "Anubis challenge";
   }
+  // ToadMash's device check (toadmash.net) answers HTTP 200 with a small
+  // "Verifying Device" page whose script and stylesheet come from
+  // p.toadmash.net. Measured 29 Dec 2026 on www.thetimes.co.uk (redirecting to
+  // www.thetimes.com): every client got the 14-word gate, a browser runs the
+  // check in JavaScript, and 0.4.15 called GPTBot, OAI-SearchBot, ChatGPT-User
+  // and Googlebot "server-rendered content, bot allowed". The title alone can
+  // sit on any help page and the host name alone on any article about it; both
+  // together are the gate document.
+  if (
+    /toadmash\.net\//.test(body) &&
+    /<title[^>]*>\s*Verifying Device\s*<\/title>/i.test(body)
+  ) {
+    return "ToadMash device check";
+  }
   // "Just a moment" on its own is ordinary page copy: vinted.de's live page
   // carries "Just a moment while we process your payment." in its checkout
   // strings and 29 Dec 2026 that labelled its real 200 page (1.78 MB) a
@@ -116,6 +130,7 @@ const CHALLENGE_MITIGATIONS = new Set([
   "AWS WAF challenge",
   "AWS WAF captcha",
   "Anubis challenge",
+  "ToadMash device check",
 ]);
 
 export function isChallengeMitigation(name: string | null): boolean {

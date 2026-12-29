@@ -137,6 +137,25 @@ const ANUBIS_CHALLENGE = `<!doctype html><html lang="en"><head><title>Making sur
 <p>This website is running Anubis version v1.29.1.</p></footer></main>
 <script src="/.within.website/x/cmd/anubis/static/js/main.mjs"></script></body></html>`;
 
+/**
+ * What www.thetimes.co.uk (redirecting to www.thetimes.com) answered every
+ * client on 29 Dec 2026: HTTP 200 with a 1,340-byte "Verifying Device" page
+ * whose script and stylesheet load from toadmash.net. A browser runs the
+ * script; a crawler gets the 14-word gate. 0.4.15 called it "server-rendered
+ * content, bot allowed" on four rows and advised moving copy into the HTML.
+ */
+const DEVICE_CHECK = `<!DOCTYPE html><html lang="en"><head runat="server"><meta charset="UTF-8"><meta name="viewport" content="initial-scale=1,width=device-width,maximum-scale=1"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><title>Verifying Device</title><link rel="stylesheet" href="https://p.toadmash.net/toadmash-1.0.11.css"></head><body><div class="text">Verifying your device, please wait</div><div id="verification-error">Verification failed. Please try again.</div><button id="verification-retry">Try Again</button><form class="monocle-enriched"></form><input type="hidden" name="IDs" value="2ee88365-1d5b-49c8-bd11-75b96f35e4ae,a29a3851c8f06b70e998ff07b08c568b"><div class="wrapper-values" style="display:none"></div><noscript><div id="no-js-msg">Verification failed. Please try again.</div></noscript><script src="https://p.toadmash.net/1798542242/e2560b45-367f-4fcd-b81e-dcf9be633934.js"></script></body></html>`;
+
+/**
+ * A challenge/error response whose inline script is the size of an app bundle.
+ * canva.com answered 0.4.15 with a 754 kB Cloudflare 403 challenge, expedia.de
+ * with a 429; both word counts are under 30, so the shell heuristic matched
+ * the gate's script and warned "the raw HTML looks like an application shell".
+ */
+const BIG_SCRIPT = `<script>${"window.__challenge=1;".repeat(1200)}</script>`;
+const CHALLENGE_WITH_SCRIPT = `<!doctype html><html lang="en"><head><title>Canva</title></head><body><div id="root"></div><h1>One more step</h1><p>Please wait while we verify your browser before you continue to the site.</p>${BIG_SCRIPT}</body></html>`;
+const BUSY_WITH_SCRIPT = `<!doctype html><html lang="en"><head><title>Expedia</title></head><body><div id="app"></div><p>Too many requests. Please try again shortly.</p>${BIG_SCRIPT}</body></html>`;
+
 /** robots.txt that declares training allowed. */
 const ROBOTS_ALLOW = `User-agent: *
 Allow: /
@@ -339,6 +358,22 @@ export async function startFixture(): Promise<Fixture> {
       case "/anubis-for-crawlers":
         if (/Chrome\//.test(ua)) return send(200, page("Server-rendered article", paragraphs(ARTICLE)));
         return send(200, ANUBIS_CHALLENGE);
+      // www.thetimes.co.uk on 29 Dec 2026: a 200 "Verifying Device" gate from
+      // toadmash.net served to every client, browser and crawler alike.
+      case "/device-check":
+        return send(200, DEVICE_CHECK);
+      // canva.com on 29 Dec 2026: a Cloudflare 403 challenge page with a
+      // bundle-sized inline script; under 30 words, so it looked like a shell.
+      case "/challenge-with-script":
+        res.writeHead(403, {
+          "content-type": "text/html; charset=utf-8",
+          server: "cloudflare",
+          "cf-mitigated": "challenge",
+        });
+        return res.end(CHALLENGE_WITH_SCRIPT);
+      // expedia.de on 29 Dec 2026: a 429 page with a bundle-sized inline script.
+      case "/busy-with-script":
+        return send(429, BUSY_WITH_SCRIPT);
       case "/refused":
         return send(403, page("Access denied", "<p>You have been blocked.</p>"));
       // Built for browsers, stripped for everything else. The rule is the

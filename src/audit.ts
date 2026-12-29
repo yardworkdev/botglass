@@ -470,7 +470,15 @@ export function collectFindings(
                 ? `; the rows marked challenged are the gate, not your content`
                 : ""
             }.`
-          : `A plain request met ${baseline.mitigation} too (HTTP ${baseline.status}, no page). Nothing below is a content verdict until a browser passes the challenge: this is a rule at the edge, and verified crawlers are normally exempted there by IP, not by user agent.`,
+          : `A plain request met ${baseline.mitigation} too (${
+              baseline.status !== null && baseline.status >= 400
+                ? `HTTP ${baseline.status}, no page`
+                : `HTTP ${baseline.status}, ${baseline.wordCount} words`
+            }). Nothing below is a content verdict until a browser passes the check: ${
+              baseline.status !== null && baseline.status >= 400
+                ? "this is a rule at the edge, and verified crawlers are normally exempted there by IP, not by user agent."
+                : "a challenge asks the client to run JavaScript, and a crawler does not run any."
+            }`,
     });
   } else if (baseline.status !== null && baseline.status >= 400) {
     const what = isRefusal(baseline.status)
@@ -785,7 +793,19 @@ export async function auditUrl(
   // A shell stays a heuristic only when no render actually succeeded. If a
   // renderer was configured but failed, claiming "server-rendered content" would
   // be a measured-sounding answer to a question nobody measured.
-  const spaShell = shellCheck.shell && jsOnly === null;
+  // The shell heuristic describes the page a plain browser request received;
+  // on a challenge or an error answer that markup is the gate's, not the
+  // site's: canva.com answered 0.4.15 with a 754 kB Cloudflare 403 challenge
+  // and expedia.de with a 429, and both reports warned "the raw HTML looks
+  // like an application shell" and told the owner to add --render on a
+  // response that is not a page.
+  const plainIsAPage =
+    baseline.error === null &&
+    baseline.status !== null &&
+    baseline.status >= 200 &&
+    baseline.status < 300 &&
+    !isChallengeMitigation(baseline.mitigation);
+  const spaShell = shellCheck.shell && jsOnly === null && plainIsAPage;
 
   const verdicts = results.map((bot) => decideVerdict({ bot, baseline, control, jsOnly, spaShell }));
   const findings = collectFindings(baseline, verdicts, jsOnly, renderError, spaShell, robots, results, control);
