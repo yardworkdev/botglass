@@ -41,6 +41,22 @@ const CHALLENGE = `<!doctype html><html lang="en-US"><head><title>Just a moment.
 <body><div class="cf-browser-verification"><h1>Just a moment...</h1><noscript>You need to enable JavaScript to continue.</noscript></div>
 <script>window.__cf_chl_opt={cT:1,cN:"abc"};</script></body></html>`;
 
+/**
+ * What vinted.de answered a browser-named request on 29 Dec 2026: Cloudflare's
+ * gate carrying 118 words of its own explanation — longer than the 50-word
+ * guard that identifies the other interstitials, so the report compared the
+ * crawlers' real page with the gate's words. The checkout copy of the real
+ * vinted page also contains the phrase "Just a moment", which used to be taken
+ * for a Cloudflare marker on its own.
+ */
+const CHALLENGE_LONG = `<!doctype html><html lang="en-US"><head><title>Vinted</title></head>
+<body><h1>One more step to access the site.</h1>
+<p>Please type the text you see to the input box below and click "REQUEST ACCESS" to continue.</p>
+<p>What happened? The security system for this website has been triggered because of a phrase or content in your submission. If you are reading this, you are most likely a human visitor trying to log in or post a comment that triggered the system.</p>
+<p>When will this restriction go away? This restriction will disappear when no more harmful behavior is detected. Completing the challenge above proves you are a human and gives you temporary access. You can ask the website owner to permanently whitelist you.</p>
+<p>Note: your actions have been logged.</p>
+<script>window.__cf_chl_opt={cT:1,cN:"abc"};</script></body></html>`;
+
 function page(title: string, body: string): string {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <title>${title}</title>
@@ -217,6 +233,35 @@ export async function startFixture(): Promise<Fixture> {
           "cf-ray": "a61057252fc4e862",
         });
         return res.end(CHALLENGE);
+      // What vinted.de answered on 29 Dec 2026: the request that named itself
+      // Chrome on macOS got Cloudflare's 403 gate (118 words), while a plain
+      // curl and all eight crawlers got the real page (961 words). The gate is
+      // longer than the 50-word guard, and the site's real page carries the
+      // phrase "Just a moment" in its checkout copy.
+      case "/cloudflare-challenge-browser":
+        if (/Chrome\//.test(ua)) {
+          res.writeHead(403, {
+            "content-type": "text/html; charset=utf-8",
+            server: "cloudflare",
+            "cf-mitigated": "challenge",
+          });
+          return res.end(CHALLENGE_LONG);
+        }
+        return send(200, page("Server-rendered article", paragraphs(ARTICLE)));
+      // A real 200 page behind Cloudflare whose own copy says "Just a moment
+      // while we process your payment.": 30-odd words, so a false challenge
+      // label would turn every row into `challenged`.
+      case "/checkout-copy":
+        res.writeHead(200, {
+          "content-type": "text/html; charset=utf-8",
+          server: "cloudflare",
+        });
+        return res.end(
+          page(
+            "Checkout",
+            "<p>Just a moment while we process your payment. Your order is being confirmed and the receipt will arrive by email in a few seconds.</p>",
+          ),
+        );
       // The same refusal with no edge signature at all: still a refusal, not an outage.
       // AWS WAF's challenge, measured on amazon.de on 9 Dec 2026: HTTP 202, no
       // body at all, and the product named only in a header. There is nothing in

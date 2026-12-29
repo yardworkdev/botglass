@@ -70,7 +70,12 @@ export function edgeMitigation(headers: Record<string, string>, body: string): s
   ) {
     return "Anubis challenge";
   }
-  const cloudflareMarker = /__cf_chl|cf-chl-|cf-browser-verification|Just a moment/.test(body);
+  // "Just a moment" on its own is ordinary page copy: vinted.de's live page
+  // carries "Just a moment while we process your payment." in its checkout
+  // strings and 29 Dec 2026 that labelled its real 200 page (1.78 MB) a
+  // Cloudflare challenge. The challenge document's own title is "Just a
+  // moment..." and its script names __cf_chl; match those, not the phrase.
+  const cloudflareMarker = /__cf_chl|cf-chl-|cf-browser-verification|<title[^>]*>\s*Just a moment/i.test(body);
   if (headers["cf-mitigated"] !== undefined || (isCloudflare(headers) && cloudflareMarker)) {
     return "Cloudflare challenge";
   }
