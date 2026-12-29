@@ -475,8 +475,12 @@ test("an AWS WAF challenge served in the body is challenged, not ok", async () =
     assert.match(verdict.reason, /no page text/);
   }
   assert.ok(
-    report.findings.some((f) => /A plain request met AWS WAF challenge too/.test(f.message)),
+    report.findings.some((f) => /A plain request met AWS WAF challenge \(HTTP 202, \d+ words\)/.test(f.message)),
     "the report says the page itself was behind the gate",
+  );
+  assert.ok(
+    report.findings.some((f) => /GPTBot got the page through it; the rows marked challenged are the gate/.test(f.message)),
+    "the crawler that was served the article is named as let through, the rest as the gate",
   );
   const advice = report.advice.join(" ");
   assert.doesNotMatch(advice, /put the page's main copy in the server response/);
@@ -565,6 +569,39 @@ test("an Anubis gate is not compared as if its words were the browser's page", (
   assert.equal(verdict.verdict, "ok", verdict.reason);
   assert.match(verdict.reason, /Anubis challenge \(222 words\)/);
   assert.doesNotMatch(verdict.reason, /stripped page/);
+});
+
+/**
+ * Regression: vinted.de on 29 Dec 2026 answered the request that named itself
+ * Chrome on macOS with Cloudflare's 403 gate (118 words — longer than the
+ * 50-word guard) and served the real 961-word page to a plain curl and all
+ * eight crawlers. 0.4.15 printed "Nothing below is a content verdict" over
+ * eight `ok` rows and "The page itself returned HTTP 403 to a normal browser",
+ * and read "Just a moment while we process your payment." in the page's own
+ * checkout copy as a Cloudflare challenge marker.
+ */
+test("a browser-named request challenged while every crawler gets the page is not called a page that fails for browsers", async () => {
+  const report = await auditUrl(`${fixture.base}/cloudflare-challenge-browser`, BOTS, options);
+  assert.equal(report.baseline.status, 403);
+  assert.equal(report.baseline.wordCount > 50, true, "the gate page is longer than the 50-word guard");
+  assert.equal(report.baseline.mitigation, "Cloudflare challenge");
+  assert.equal(report.verdicts.length, 8);
+  for (const verdict of report.verdicts) {
+    assert.equal(verdict.verdict, "ok", `${verdict.bot}: ${verdict.reason}`);
+    assert.match(verdict.reason, /Cloudflare challenge/);
+    assert.match(verdict.reason, /let this crawler through/);
+  }
+  const text = report.findings.map((f) => f.message).join("\n");
+  assert.match(text, /A plain request met Cloudflare challenge \(HTTP 403, \d+ words\)/);
+  assert.match(text, /All 8 crawler rows below got the page through it/);
+  assert.doesNotMatch(text, /Nothing below is a content verdict/);
+  assert.doesNotMatch(report.advice.join(" "), /returned HTTP 403 to a normal browser/);
+});
+
+test("the words 'Just a moment' in a page's own copy are not a Cloudflare challenge", async () => {
+  const report = await auditUrl(`${fixture.base}/checkout-copy`, one("GPTBot"), options);
+  assert.equal(report.baseline.mitigation, null);
+  assert.equal(report.verdicts[0]?.verdict, "ok", report.verdicts[0]?.reason);
 });
 
 test("an empty body with no challenge signature is an error, not ok", async () => {

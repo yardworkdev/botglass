@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+- **A browser-named request that meets a challenge while the crawlers get the page is no longer
+  reported as a page that fails for browsers.** A 29 December sweep of 30 live sites found that
+  vinted.de answers the request that names itself Chrome on macOS with Cloudflare's HTTP 403 gate
+  (118 words of its own explanation — longer than the 50-word guard) while a plain curl and all
+  eight crawlers receive the real 961-word page; its checkout copy also contains "Just a moment
+  while we process your payment.", which the Cloudflare detector took for a challenge on its own.
+  0.4.15 printed `ok — server-rendered content, bot allowed` on the eight rows beside *"A plain
+  request met Cloudflare challenge too (HTTP 403, no page). Nothing below is a content verdict
+  until a browser passes the challenge"* and the fix *"The page itself returned HTTP 403 to a
+  normal browser."* A challenge answer that arrives with a 4xx status is the gate whatever its
+  length, so a crawler that got the page reads *"HTTP 200 with 961 words for the crawler while a
+  plain browser request met the Cloudflare challenge (118 words): the gate let this crawler
+  through to the page"*; the baseline finding names the crawlers that were let through (allianz.de
+  and tripadvisor.com the same morning: ClaudeBot, OAI-SearchBot and ChatGPT-User) instead of
+  calling everything below unmeasured; the "page itself returned HTTP 403 to a normal browser" line
+  is dropped when the plain answer was a challenge; and "Just a moment" is matched only as the
+  challenge document's title, not as ordinary page copy. 245 tests; the four new regression tests
+  fail on b0af706 and pass here.
 - **A crawler that an Anubis policy lets through is no longer called a stripped page.** Anubis
   decides by user-agent rules, and some sites use them the other way round: gcc.gnu.org/bugzilla
   and gitlab.freedesktop.org answered a plain browser request with the proof-of-work page (HTTP 200,

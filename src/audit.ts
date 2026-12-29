@@ -248,10 +248,15 @@ export function decideVerdict(input: VerdictInput): BotVerdict {
   // CCBot and a plain curl the real page (101 and 62 words). Using the gate's
   // word count as "what a browser gets" called that real page a stripped one
   // (ua-generic) and told the owner to serve copy the crawler already had.
+  // A challenge page is not always short: vinted.de answered a browser-named
+  // request with a 118-word Cloudflare gate (HTTP 403) while a plain curl and
+  // all eight crawlers got the 961-word page (29 Dec 2026). A 4xx answer that
+  // names a challenge product is the gate whatever its length.
   const baselineIsChallenge =
     isChallengeMitigation(baseline.mitigation) &&
-    baseline.wordCount <
-      (baseline.mitigation === "Anubis challenge" ? ANUBIS_CHALLENGE_PAGE_WORDS : CHALLENGE_PAGE_WORDS);
+    ((baseline.status !== null && baseline.status >= 400) ||
+      baseline.wordCount <
+        (baseline.mitigation === "Anubis challenge" ? ANUBIS_CHALLENGE_PAGE_WORDS : CHALLENGE_PAGE_WORDS));
   if (baselineIsChallenge) {
     return {
       bot: name,
@@ -442,11 +447,30 @@ export function collectFindings(
       }`,
     });
   } else if (isChallengeMitigation(baseline.mitigation)) {
-    // The page a reader is supposed to audit is behind the challenge, so every
-    // row below is the gate rather than the site.
+    // A challenge can answer the browser-named request while the edge serves
+    // crawlers the page. Measured 29 Dec 2026 on vinted.de: the request that
+    // named itself Chrome on macOS got a 118-word Cloudflare gate (HTTP 403),
+    // a plain curl and all eight crawlers got the 961-word page — and the
+    // report said "Nothing below is a content verdict" over eight `ok` rows and
+    // "The page itself returned HTTP 403 to a normal browser" while a plain
+    // client was served the page. On allianz.de (same day) ClaudeBot was let
+    // through the Cloudflare gate while seven crawlers were challenged.
+    const letThrough = verdicts.filter((v) => v.verdict === "ok").map((v) => v.bot);
+    const challengedRows = byVerdict.get("challenged") ?? [];
     findings.push({
       level: "error",
-      message: `A plain request met ${baseline.mitigation} too (HTTP ${baseline.status}, no page). Nothing below is a content verdict until a browser passes the challenge: this is a rule at the edge, and verified crawlers are normally exempted there by IP, not by user agent.`,
+      message:
+        letThrough.length > 0
+          ? `A plain request met ${baseline.mitigation} (HTTP ${baseline.status}, ${baseline.wordCount} words): this is a rule at the edge, and the page that answered the browser request is the gate, not the content. ${
+              letThrough.length === verdicts.length
+                ? `All ${letThrough.length} crawler rows below got the page through it`
+                : `${letThrough.join(", ")} got the page through it`
+            }${
+              challengedRows.length > 0
+                ? `; the rows marked challenged are the gate, not your content`
+                : ""
+            }.`
+          : `A plain request met ${baseline.mitigation} too (HTTP ${baseline.status}, no page). Nothing below is a content verdict until a browser passes the challenge: this is a rule at the edge, and verified crawlers are normally exempted there by IP, not by user agent.`,
     });
   } else if (baseline.status !== null && baseline.status >= 400) {
     const what = isRefusal(baseline.status)

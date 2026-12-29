@@ -69,7 +69,16 @@ function usageAdvice(page: PageReport): string[] {
 /** Page-level advice that is not tied to a single bot. */
 function pageAdvice(page: PageReport, alreadyMentionsJs: boolean, alreadyMentionsEdge: boolean): string[] {
   const out: string[] = [];
-  if (page.httpStatus !== null && page.httpStatus >= 400 && !alreadyMentionsEdge) {
+  if (
+    page.httpStatus !== null &&
+    page.httpStatus >= 400 &&
+    !alreadyMentionsEdge &&
+    !isChallengeMitigation(page.baseline.mitigation)
+  ) {
+    // A challenge answer is an edge rule that a real browser passes by running
+    // JavaScript, not a page that breaks for browsers: vinted.de served its
+    // page to a plain curl and every crawler while a browser-named request got
+    // Cloudflare's 403 (29 Dec 2026).
     out.push(`The page itself returned HTTP ${page.httpStatus} to a normal browser.`);
   }
   const baselineWords = page.baseline.wordCount;

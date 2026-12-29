@@ -32,6 +32,26 @@ test("a Cloudflare challenge is named from its body when the header is stripped"
   );
 });
 
+test("a Cloudflare challenge is named from its own title when no script marker is present", () => {
+  assert.equal(
+    edgeMitigation({ server: "cloudflare" }, "<title>Just a moment...</title>"),
+    "Cloudflare challenge",
+  );
+});
+
+test("the words 'Just a moment' in a page's own copy are not a Cloudflare signature", () => {
+  // vinted.de's live home page carries "Just a moment while we process your
+  // payment." in its checkout strings; on 29 Dec 2026 that labelled the real
+  // 200 page a Cloudflare challenge.
+  assert.equal(
+    edgeMitigation(
+      { server: "cloudflare" },
+      `<title>Checkout</title><p>Just a moment while we process your payment.</p>`,
+    ),
+    null,
+  );
+});
+
 test("an ordinary 403 from an unknown server names no product", () => {
   assert.equal(edgeMitigation({ server: "nginx" }, "<h1>Forbidden</h1>"), null);
 });
