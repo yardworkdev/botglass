@@ -109,6 +109,20 @@ export function edgeMitigation(headers: Record<string, string>, body: string): s
   if (/akamai/i.test(headers["server"] ?? "") && /Access Denied/.test(body)) {
     return "Akamai denial";
   }
+  // Akamai Bot Manager answers a client it distrusts with an interstitial as
+  // HTTP 200: a meta refresh carrying a single-use bm-verify token, an iframe
+  // to /_sec/verify?provider=interstitial and triggerInterstitialChallenge().
+  // Measured 29 Dec 2026 on www.zara.com/de: a browser-named request got this
+  // 2,132-byte, 0-word page, all eight crawlers got Akamai's 403 denial, and
+  // 0.4.15 called the gate "either a JavaScript shell or it is not HTML" and
+  // told the owner to put the copy in the server response. The token plus the
+  // verify endpoint or the function name is the gate document itself.
+  if (
+    /bm-verify=/.test(body) &&
+    (/\/_sec\/verify\?provider=interstitial/.test(body) || /triggerInterstitialChallenge/.test(body))
+  ) {
+    return "Akamai Bot Manager challenge";
+  }
   // HUMAN (formerly PerimeterX) serves its captcha shell inside the site's page,
   // sometimes behind another CDN, so the body is the only reliable trace.
   if (/px-captcha|_pxAppId|px-cdn\.net/.test(body)) {
@@ -131,6 +145,7 @@ const CHALLENGE_MITIGATIONS = new Set([
   "AWS WAF captcha",
   "Anubis challenge",
   "ToadMash device check",
+  "Akamai Bot Manager challenge",
 ]);
 
 export function isChallengeMitigation(name: string | null): boolean {

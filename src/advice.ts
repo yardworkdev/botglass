@@ -82,13 +82,17 @@ function pageAdvice(page: PageReport, alreadyMentionsJs: boolean, alreadyMention
     out.push(`The page itself returned HTTP ${page.httpStatus} to a normal browser.`);
   }
   const baselineWords = page.baseline.wordCount;
-  // A shell for the browser's plain request, but a real page for every crawler
+  // A shell for the browser's plain request, but a real page for the crawlers
   // that answered (www.instagram.com, 27 Dec 2026): telling the owner to put
   // the main copy in the server response is advice about a page the crawlers
   // did not get, and it sat next to eight `ok` rows carrying 122 words each.
+  // www.dm.de (29 Dec 2026) is the same shape with seven of eight crawlers
+  // served the 1,778-word page (meta-externalagent got the 7-word shell, and
+  // the js-dependent line names it) — one crawler with the page is enough to
+  // show that the server response carries the copy.
   const answered = page.bots.filter((bot) => bot.error === null && bot.status !== null && bot.status < 400);
   const crawlersGotThePage =
-    baselineWords < 30 && answered.length > 0 && answered.every((bot) => bot.wordCount >= 30);
+    baselineWords < 30 && answered.some((bot) => bot.wordCount >= 30);
   // A fetch that failed measured nothing, and word count is not a content
   // finding: advice about moving copy out of a script is wrong when the page
   // never arrived. A challenge page is the same case — its word count measures
@@ -168,21 +172,31 @@ export function adviceForPage(page: PageReport): string[] {
       // (ebay.de, 13 Dec) — say what was measured and where to look for it.
       // "request failed" is the placeholder a fixture or an old report carries;
       // a real cause from either client is worth more than that.
-      const specific = page.bots.find(
-        (bot) => unreachable.includes(bot.bot) && bot.error !== null && bot.error !== "request failed",
-      )?.error;
-      const why = specific ?? page.baseline.error ?? page.bots.find((bot) => unreachable.includes(bot.bot))?.error ?? "no answer";
-      const where =
-        /closed mid-response|closed the connection|refused the connection/i.test(why)
-          ? "Something in front of the origin drops this client; check its bot rules and HTTP/2 handling"
-          : /certificate/i.test(why)
-            ? "The certificate must be valid for crawlers too, not only for a browser"
-            : /does not resolve|unreachable/i.test(why)
-              ? "Check DNS and that the host answers from outside your network"
-              : /no answer within/i.test(why)
-                ? "The origin did not answer in time; check its response time"
-                : "Fix reachability before judging crawler access";
-      out.push(`${collapseBots(unreachable)} could not be measured: ${why}. ${where}.`);
+      // One cause at a time: on www.adidas.de (29 Dec 2026) six crawlers timed
+      // out while meta-externalagent lost the HTTP/2 stream, and naming all
+      // seven with the first crawler's "no answer within 15s" blamed the wrong
+      // thing for the one that dropped.
+      const reasons = new Map<string, string[]>();
+      for (const name of unreachable) {
+        const own = errorOf.get(name) ?? null;
+        const why = own !== null && own !== "request failed" ? own : (page.baseline.error ?? own ?? "no answer");
+        const names = reasons.get(why) ?? [];
+        names.push(name);
+        reasons.set(why, names);
+      }
+      for (const [why, names] of reasons) {
+        const where =
+          /closed mid-response|closed the connection|refused the connection/i.test(why)
+            ? "Something in front of the origin drops this client; check its bot rules and HTTP/2 handling"
+            : /certificate/i.test(why)
+              ? "The certificate must be valid for crawlers too, not only for a browser"
+              : /does not resolve|unreachable/i.test(why)
+                ? "Check DNS and that the host answers from outside your network"
+                : /no answer within/i.test(why)
+                  ? "The origin did not answer in time; check its response time"
+                  : "Fix reachability before judging crawler access";
+        out.push(`${collapseBots(names)} could not be measured: ${why}. ${where}.`);
+      }
     }
   }
   const blocked = groups.get("ua-blocked");

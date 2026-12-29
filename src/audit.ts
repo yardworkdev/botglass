@@ -418,7 +418,8 @@ export function collectFindings(
 ): Finding[] {
   /** The bot-management product that answered these bots, if one left a trace. */
   const edgeOf = (names: string[]): string | null =>
-    results.find((bot) => names.includes(bot.bot) && bot.mitigation !== null)?.mitigation ?? baseline.mitigation;
+    results.find((bot) => names.includes(bot.bot) && bot.mitigation !== null)?.mitigation ??
+    (isChallengeMitigation(baseline.mitigation) ? null : baseline.mitigation);
   const findings: Finding[] = [];
   const byVerdict = new Map<Verdict, string[]>();
   for (const v of verdicts) {
@@ -506,13 +507,35 @@ export function collectFindings(
     // 25 Dec 2026: all eight crawlers lost the connection mid-response while a
     // plain request got the page, and the report closed with "No
     // crawler-visible problem found on this URL."
-    const transport = results.find((bot) => errored.includes(bot.bot) && bot.error !== null)?.error ?? null;
-    findings.push({
-      level: "warn",
-      message: transport !== null
-        ? `${errored.join(", ")} could not be measured: ${transport}. These rows carry no answer, so the report cannot say whether the page was served to them.`
-        : `${errored.join(", ")} got an error answer instead of a page; the rows above name the status.`,
-    });
+    // One line per cause: on www.adidas.de (29 Dec 2026) Googlebot answered
+    // HTTP 403, six crawlers timed out and one lost the HTTP/2 stream, and
+    // naming all eight "no answer within 15s" was wrong for the two that did
+    // answer or failed differently.
+    const errorOf = new Map(results.map((bot) => [bot.bot, bot.error]));
+    const byReason = new Map<string, string[]>();
+    const answeredErrors: string[] = [];
+    for (const name of errored) {
+      const reason = errorOf.get(name) ?? null;
+      if (reason === null) {
+        answeredErrors.push(name);
+      } else {
+        const names = byReason.get(reason) ?? [];
+        names.push(name);
+        byReason.set(reason, names);
+      }
+    }
+    for (const [reason, names] of byReason) {
+      findings.push({
+        level: "warn",
+        message: `${names.join(", ")} could not be measured: ${reason}. These rows carry no answer, so the report cannot say whether the page was served to them.`,
+      });
+    }
+    if (answeredErrors.length > 0) {
+      findings.push({
+        level: "warn",
+        message: `${answeredErrors.join(", ")} got an error answer instead of a page; the rows above name the status.`,
+      });
+    }
   }
 
   if (robots && robots.error && !robots.available) {
@@ -604,7 +627,9 @@ export function collectFindings(
       level: "warn",
       message: googleAlone
         ? `Googlebot is refused by the server${codeText}${edge ? ` — ${edge}` : ""} while every AI crawler was served. That is what CDN verification of Googlebot looks like from anywhere but Google; check Search Console before treating it as a block.`
-        : `${uaBlocked.join(", ")} ${uaBlocked.length === 1 ? "is" : "are"} refused by the server${codeText}${edge ? ` — ${edge}` : ""} while a plain request gets the page. Check CDN/WAF bot rules, not robots.txt.`,
+        : isChallengeMitigation(baseline.mitigation)
+          ? `${uaBlocked.join(", ")} ${uaBlocked.length === 1 ? "is" : "are"} refused by the server${codeText}${edge ? ` — ${edge}` : ""} while a plain request met the ${baseline.mitigation} too (HTTP ${baseline.status}, ${baseline.wordCount} words). Check CDN/WAF bot rules, not robots.txt.`
+          : `${uaBlocked.join(", ")} ${uaBlocked.length === 1 ? "is" : "are"} refused by the server${codeText}${edge ? ` — ${edge}` : ""} while a plain request gets the page. Check CDN/WAF bot rules, not robots.txt.`,
     });
   }
 
@@ -629,8 +654,14 @@ export function collectFindings(
   // 1-word shell (27 Dec 2026). "Thin pages are hard for any crawler to make
   // sense of" was then false for all eight crawlers, and the advice told the
   // owner to move copy into a server response that already carried it.
+  // www.dm.de (29 Dec 2026) is the same shape with one crawler left out: seven
+  // crawlers got the 1,778-word page while a plain browser request and
+  // meta-externalagent got the 7-word shell. "Thin pages are hard for any
+  // crawler" is still false there — one crawler with the page is enough to
+  // show the server response carries it — and the js-dependent warning names
+  // the crawler that got the shell.
   const answered = results.filter((b) => b.error === null && b.status !== null && b.status < 400);
-  const crawlersGotThePage = spaShell && answered.length > 0 && answered.every((b) => b.wordCount >= 30);
+  const crawlersGotThePage = spaShell && answered.some((b) => b.wordCount >= 30);
 
   if (
     baseline.error === null &&

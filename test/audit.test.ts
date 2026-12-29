@@ -289,6 +289,72 @@ test("a crawler served a real page while the browser gets an app shell is not js
   assert.match(text, /application shell \(\d+ words/, "the shell note about the browser request stays");
 });
 
+test("one crawler left on the shell does not make the page thin for the crawlers that got it", async () => {
+  // www.dm.de, 29 Dec 2026: a plain browser request and meta-externalagent got
+  // the 7-word application shell while seven crawlers got the 1,778-word page.
+  // 0.4.15 printed "Only 7 words of text in the raw HTML. Thin pages are hard
+  // for any crawler to make sense of." and advised putting the copy in the
+  // server response, beside seven rows that already had it.
+  const report = await auditUrl(`${fixture.base}/shell-for-browser-one-bot`, BOTS, options);
+  const text = report.findings.map((f) => f.message).join("\n");
+  const ok = report.verdicts.filter((v) => v.verdict === "ok").map((v) => v.bot);
+  assert.equal(ok.length, 7, report.verdicts.map((v) => `${v.bot}: ${v.verdict}`).join(", "));
+  const meta = report.verdicts.find((v) => v.bot === "meta-externalagent");
+  assert.equal(meta?.verdict, "js-dependent");
+  assert.match(text, /JavaScript-only content for meta-externalagent/);
+  assert.doesNotMatch(text, /Thin pages are hard/, "seven crawlers got the 1,778-word page, not the 7-word shell");
+  assert.doesNotMatch(report.advice.join(" "), /put the page's main copy in the server response/);
+  assert.match(text, /application shell \(\d+ words/, "the shell note about the browser request stays");
+});
+
+test("an Akamai Bot Manager bm-verify interstitial is a challenge, not a JavaScript shell", async () => {
+  // www.zara.com/de, 29 Dec 2026: a browser-named request got the bm-verify
+  // gate (HTTP 200, 0 words) and all eight crawlers got Akamai's 403 denial.
+  // 0.4.15 called the gate "either a JavaScript shell or it is not HTML" and
+  // advised putting the page's main copy in the server response.
+  const report = await auditUrl(`${fixture.base}/akamai-bm-verify`, BOTS, options);
+  assert.equal(report.baseline.mitigation, "Akamai Bot Manager challenge");
+  for (const v of report.verdicts) {
+    assert.equal(v.verdict, "ua-blocked", `${v.bot}: ${v.reason}`);
+  }
+  const text = report.findings.map((f) => f.message).join("\n");
+  assert.match(text, /met the Akamai Bot Manager challenge too/);
+  assert.doesNotMatch(text, /has no readable text at all/);
+  assert.doesNotMatch(text, /while a plain request gets the page/);
+  assert.doesNotMatch(report.advice.join(" "), /put the page's main copy in the server response/);
+});
+
+test("failed rows with different causes are not all blamed on the first one", () => {
+  // www.adidas.de, 29 Dec 2026: Googlebot answered HTTP 403, six crawlers
+  // timed out and meta-externalagent lost the HTTP/2 stream. 0.4.15 named all
+  // eight "no answer within 15s".
+  const bots = [
+    fakeBot({ bot: "GPTBot", status: null, error: "no answer within 15s", wordCount: 0 }),
+    fakeBot({ bot: "ClaudeBot", status: null, error: "no answer within 15s", wordCount: 0 }),
+    fakeBot({
+      bot: "meta-externalagent",
+      status: null,
+      error: "the connection was closed mid-response (HTTP/2 stream error)",
+      wordCount: 0,
+    }),
+    fakeBot({ bot: "Googlebot", status: 403, error: null, wordCount: 199 }),
+  ];
+  const findings = collectFindings(
+    fakeBot({ bot: BASELINE.name, status: 403, wordCount: 199, similarityToBaseline: null }),
+    bots.map((b) => ({ bot: b.bot, verdict: "error" as const, reason: "error", confidence: "measured" as const })),
+    null,
+    null,
+    false,
+    null,
+    bots,
+  );
+  const text = findings.map((f) => f.message).join("\n");
+  assert.match(text, /GPTBot, ClaudeBot could not be measured: no answer within 15s/);
+  assert.match(text, /meta-externalagent could not be measured: the connection was closed mid-response/);
+  assert.doesNotMatch(text, /GPTBot, ClaudeBot, meta-externalagent/);
+  assert.match(text, /Googlebot got an error answer instead of a page/);
+});
+
 test("a failing renderer is reported as a warning, not a crash", async () => {
   const report = await auditUrl(`${fixture.base}/ssr`, one("GPTBot"), {
     ...options,
