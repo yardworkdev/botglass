@@ -305,3 +305,29 @@ test("a bot whose body never finished is a failed request, not an HTTP answer", 
   assert.match(advice, /did not answer in time/, "a timeout is not blamed on TLS or a redirect chain");
   assert.doesNotMatch(advice, /got HTTP 200 while a browser loads/);
 });
+
+test("failed rows with different causes get one line each, not the first cause for all", () => {
+  // www.adidas.de, 29 Dec 2026: six crawlers timed out while meta-externalagent
+  // lost the HTTP/2 stream. 0.4.15 named all seven "no answer within 15s".
+  const page = makePage({
+    verdicts: [
+      ["GPTBot", "error"],
+      ["ClaudeBot", "error"],
+      ["meta-externalagent", "error"],
+    ],
+    botStatuses: { GPTBot: null, ClaudeBot: null, "meta-externalagent": null },
+    botErrors: {
+      GPTBot: "no answer within 15s",
+      ClaudeBot: "no answer within 15s",
+      "meta-externalagent": "the connection was closed mid-response (HTTP/2 stream error)",
+    },
+  });
+  const lines = adviceForPage(page);
+  const timeout = lines.find((line) => /no answer within 15s/.test(line)) ?? "";
+  const dropped = lines.find((line) => /closed mid-response/.test(line)) ?? "";
+  assert.match(timeout, /2 crawlers could not be measured: no answer within 15s/);
+  assert.doesNotMatch(timeout, /meta-externalagent/);
+  assert.match(dropped, /meta-externalagent could not be measured: the connection was closed mid-response/);
+  assert.match(dropped, /bot rules and HTTP\/2 handling/);
+  assert.doesNotMatch(dropped, /did not answer in time/);
+});

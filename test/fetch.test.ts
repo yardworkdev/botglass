@@ -63,6 +63,26 @@ test("an Akamai refusal is not called Cloudflare", () => {
   );
 });
 
+test("Akamai Bot Manager's bm-verify interstitial is named from its gate document", () => {
+  // www.zara.com/de, 29 Dec 2026: HTTP 200, 0 words, meta refresh with a
+  // single-use bm-verify token, an iframe to the verify endpoint and the
+  // arithmetic that computes the wait.
+  assert.equal(
+    edgeMitigation(
+      {},
+      `<!DOCTYPE html><html><head><meta http-equiv="refresh" content="5; URL='/de/?bm-verify=AAQAAAAO'" /><title>&nbsp;</title>` +
+        `<script> var i = 1798549747; var j = i + Number("5256" + "5625"); </script></head><body>` +
+        `<iframe src="/interstitial/ic.html"></iframe><script>function triggerInterstitialChallenge() { var xhr = new XMLHttpRequest(); xhr.open("POST", "/_sec/verify?provider=interstitial", true); }</script></body></html>`,
+    ),
+    "Akamai Bot Manager challenge",
+  );
+  // An article that mentions the parameter is not the gate.
+  assert.equal(
+    edgeMitigation({}, `<title>What is bm-verify?</title><p>Akamai Bot Manager adds bm-verify= tokens to a URL.</p>`),
+    null,
+  );
+});
+
 test("Akamai's own denial page is named, and a branded 403 behind Akamai is not", () => {
   assert.equal(
     edgeMitigation({ server: "AkamaiGHost" }, "<HTML><HEAD><TITLE>Access Denied</TITLE></HEAD><BODY>"),

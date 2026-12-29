@@ -156,6 +156,18 @@ const BIG_SCRIPT = `<script>${"window.__challenge=1;".repeat(1200)}</script>`;
 const CHALLENGE_WITH_SCRIPT = `<!doctype html><html lang="en"><head><title>Canva</title></head><body><div id="root"></div><h1>One more step</h1><p>Please wait while we verify your browser before you continue to the site.</p>${BIG_SCRIPT}</body></html>`;
 const BUSY_WITH_SCRIPT = `<!doctype html><html lang="en"><head><title>Expedia</title></head><body><div id="app"></div><p>Too many requests. Please try again shortly.</p>${BIG_SCRIPT}</body></html>`;
 
+/**
+ * What www.zara.com/de answered a browser-named request with on 29 Dec 2026:
+ * Akamai Bot Manager's bm-verify interstitial. HTTP 200, 2,132 bytes, zero
+ * words of text: a meta refresh carrying a single-use token, an iframe to the
+ * verify endpoint, and the arithmetic that computes the wait. 0.4.15 called it
+ * "either a JavaScript shell or it is not HTML" and told the owner to put the
+ * page's main copy in the server response — while all eight crawlers got
+ * Akamai's 403 denial page.
+ */
+const AKAMAI_BM_VERIFY = `<!DOCTYPE html><html><head> <meta charset="utf-8"> <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"> <meta http-equiv="refresh" content="5; URL='/de/?bm-verify=AAQAAAAO_____test-token'" /><title>&nbsp;</title><script> var i = 1798549747; var j = i + Number("5256" + "5625"); </script> </head> <noscript> <iframe style="border: none; height: 100%; width: 100%;" src=""></iframe></noscript><body> <iframe style="border: none; width: 100vw; height: 100vh;" src="/interstitial/ic.html"> </iframe> <script> function triggerInterstitialChallenge() {var xhr = new XMLHttpRequest(); xhr.withCredentials = true; xhr.open("POST", "/_sec/verify?provider=interstitial", true); xhr.send();} </script></body></html>`;
+const AKAMAI_DENIAL = `<!DOCTYPE HTML><HTML><HEAD><TITLE>Access Denied</TITLE></HEAD><BODY><H1>Access Denied</H1><P>You don't have permission to access this server.<P>Reference #18.6c9e645f.1798549747.1783983f</P></BODY></HTML>`;
+
 /** robots.txt that declares training allowed. */
 const ROBOTS_ALLOW = `User-agent: *
 Allow: /
@@ -226,6 +238,18 @@ export async function startFixture(): Promise<Fixture> {
       case "/shell-for-browser":
         if (/Chrome\//.test(ua)) return send(200, SHELL);
         return send(200, page("Log in", paragraphs(LOGIN_PAGE_FOR_CRAWLERS)));
+      // What www.dm.de answered on 29 Dec 2026: the plain browser request and
+      // meta-externalagent got a 7-word application shell while the other seven
+      // crawlers got a 1,778-word server-rendered page.
+      case "/shell-for-browser-one-bot":
+        if (/Chrome\//.test(ua) || /meta-externalagent/i.test(ua)) return send(200, SHELL);
+        return send(200, page("Shop", paragraphs(ARTICLE)));
+      // What www.zara.com/de answered on 29 Dec 2026: a browser-named request
+      // got Akamai Bot Manager's bm-verify interstitial (HTTP 200, 0 words)
+      // and every crawler got Akamai's 403 denial page.
+      case "/akamai-bm-verify":
+        if (/bot|crawl|spider|meta-externalagent/i.test(ua)) return send(403, AKAMAI_DENIAL);
+        return send(200, AKAMAI_BM_VERIFY);
       case "/app.js":
         return send(200, "document.getElementById('root').textContent='app';", "text/javascript");
       case "/cloaked":

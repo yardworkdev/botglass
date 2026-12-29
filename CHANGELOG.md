@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+- **Three more report lines that were wrong on live sites (29 Dec sweep of 30 fresh sites).**
+  www.dm.de serves a plain browser request a 7-word application shell and seven of eight crawlers a
+  1,778-word server-rendered page; 0.4.15 printed *"Only 7 words of text in the raw HTML. Thin pages
+  are hard for any crawler to make sense of."* and *"put the page's main copy in the server
+  response"* beside seven `ok` rows that already had it (only meta-externalagent got the shell, and
+  the js-dependent line names it). The thin-page note and fix are now dropped when any answered
+  crawler received the page. www.adidas.de answered Googlebot HTTP 403, timed out six crawlers and
+  dropped the HTTP/2 stream for meta-externalagent; 0.4.15 named all eight *"no answer within 15s"*.
+  Failed rows are now grouped by what happened: each transport error names its own bots, rows that
+  got an error answer get the status line. www.zara.com/de answers a browser-named request with
+  Akamai Bot Manager's bm-verify interstitial (HTTP 200, 0 words) and all eight crawlers with
+  Akamai's 403 denial; 0.4.15 called the gate *"either a JavaScript shell or it is not HTML"* and
+  advised putting the copy in the server response. The interstitial is now named `Akamai Bot
+  Manager challenge` (a `bm-verify=` token plus `/_sec/verify?provider=interstitial` or
+  `triggerInterstitialChallenge()`) and its word count is treated as the gate. 255 tests; the five
+  new regression tests fail on 904b757 and pass here.
 - **A "Verifying Device" page is a challenge, not server-rendered content.** A 29 December sweep of
   30 live sites found www.thetimes.co.uk (redirecting to www.thetimes.com) answering every client
   with HTTP 200 and a 1,340-byte page titled "Verifying Device" whose script and stylesheet load
