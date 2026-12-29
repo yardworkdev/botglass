@@ -122,6 +122,37 @@ test("an Anubis proof-of-work page is named from its challenge script", () => {
   assert.equal(isChallengeMitigation("Anubis challenge"), true);
 });
 
+/**
+ * www.thetimes.co.uk (redirecting to www.thetimes.com) answered every client
+ * on 29 Dec 2026 with HTTP 200 and a "Verifying Device" page whose script and
+ * stylesheet load from toadmash.net. The page carries 14 words; a browser runs
+ * the check and a crawler gets the gate.
+ */
+test("a ToadMash device-verification page is named from its title and script host", () => {
+  const page =
+    `<!doctype html><html lang="en"><head><title>Verifying Device</title>` +
+    `<link rel="stylesheet" href="https://p.toadmash.net/toadmash-1.0.11.css"></head>` +
+    `<body><div class="text">Verifying your device, please wait</div>` +
+    `<div id="verification-error">Verification failed. Please try again.</div>` +
+    `<script src="https://p.toadmash.net/1798542242/e2560b45.js"></script></body></html>`;
+  assert.equal(edgeMitigation({ server: "CloudFront" }, page), "ToadMash device check");
+  assert.equal(isChallengeMitigation("ToadMash device check"), true);
+});
+
+test("a page that only mentions a device check is not the gate", () => {
+  assert.equal(
+    edgeMitigation({ server: "nginx" }, "<p>Our device check runs on toadmash.net.</p>"),
+    null,
+  );
+  assert.equal(
+    edgeMitigation(
+      { server: "nginx" },
+      `<title>Verifying Device</title><p>A help article about verification prompts.</p>`,
+    ),
+    null,
+  );
+});
+
 test("a page that only talks about Anubis is not the challenge page", () => {
   assert.equal(
     edgeMitigation({ server: "nginx" }, "<p>The site runs Anubis to keep scrapers out.</p>"),

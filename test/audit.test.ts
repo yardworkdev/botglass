@@ -598,6 +598,53 @@ test("a browser-named request challenged while every crawler gets the page is no
   assert.doesNotMatch(report.advice.join(" "), /returned HTTP 403 to a normal browser/);
 });
 
+/**
+ * Regression: www.thetimes.co.uk (redirecting to www.thetimes.com) answered
+ * every client on 29 Dec 2026 with HTTP 200 and a 14-word "Verifying Device"
+ * page whose script loads from toadmash.net. 0.4.15 called four rows
+ * "server-rendered content, bot allowed" and told the owner to put the page's
+ * main copy in the server response.
+ */
+test("a device-verification gate served to everyone is challenged, not ok", async () => {
+  const report = await auditUrl(`${fixture.base}/device-check`, BOTS, options);
+  assert.equal(report.httpStatus, 200);
+  assert.equal(report.baseline.mitigation, "ToadMash device check");
+  assert.equal(report.verdicts.length, 8);
+  for (const verdict of report.verdicts) {
+    assert.equal(verdict.verdict, "challenged", `${verdict.bot}: ${verdict.reason}`);
+    assert.match(verdict.reason, /ToadMash device check/);
+  }
+  const text = report.findings.map((f) => f.message).join("\n");
+  assert.match(text, /A plain request met ToadMash device check too \(HTTP 200, \d+ words\)/);
+  assert.doesNotMatch(text, /Thin pages are hard/);
+  const advice = report.advice.join(" ");
+  assert.match(advice, /met ToadMash device check instead of the page/);
+  assert.doesNotMatch(advice, /put the page's main copy in the server response/);
+});
+
+/**
+ * Regression: canva.com answered 0.4.15 with a 754 kB Cloudflare 403
+ * challenge page; expedia.de with a 429. Both carry fewer than 30 words and a
+ * bundle-sized inline script, so the report warned "the raw HTML looks like an
+ * application shell" about a response that is not a page. Measured 29 Dec 2026.
+ */
+test("a challenge page with a bundle-sized inline script is not called an application shell", async () => {
+  const report = await auditUrl(`${fixture.base}/challenge-with-script`, BOTS, options);
+  assert.equal(report.baseline.status, 403);
+  assert.equal(report.baseline.mitigation, "Cloudflare challenge");
+  assert.ok(report.verdicts.every((v) => v.verdict === "challenged"), report.verdicts.map((v) => `${v.bot}:${v.verdict}`).join(", "));
+  const text = report.findings.map((f) => f.message).join("\n");
+  assert.doesNotMatch(text, /application shell/);
+});
+
+test("an error answer with a bundle-sized inline script is not called an application shell", async () => {
+  const report = await auditUrl(`${fixture.base}/busy-with-script`, one("GPTBot"), options);
+  assert.equal(report.baseline.status, 429);
+  assert.equal(report.verdicts[0]?.verdict, "error");
+  const text = report.findings.map((f) => f.message).join("\n");
+  assert.doesNotMatch(text, /application shell/);
+});
+
 test("the words 'Just a moment' in a page's own copy are not a Cloudflare challenge", async () => {
   const report = await auditUrl(`${fixture.base}/checkout-copy`, one("GPTBot"), options);
   assert.equal(report.baseline.mitigation, null);

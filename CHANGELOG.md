@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+- **A "Verifying Device" page is a challenge, not server-rendered content.** A 29 December sweep of
+  30 live sites found www.thetimes.co.uk (redirecting to www.thetimes.com) answering every client
+  with HTTP 200 and a 1,340-byte page titled "Verifying Device" whose script and stylesheet load
+  from toadmash.net; the page's own text is 14 words. 0.4.15 printed `ok — server-rendered content,
+  bot allowed` for GPTBot, OAI-SearchBot, ChatGPT-User and Googlebot and advised the owner to *"put
+  the page's main copy in the server response"*. The gate is now named `ToadMash device check` from
+  its title plus its script host (neither alone is enough), rows read `challenged`, and the finding
+  says a plain request met the device check too rather than calling the 14 words a thin page.
+- **A challenge or error answer is not called an application shell.** canva.com answered 0.4.15 with
+  a 754 kB Cloudflare 403 challenge page and expedia.de with a 429; both are under 30 words and carry
+  a bundle-sized inline script, so the report warned *"The raw HTML looks like an application shell
+  (26 words of text plus an empty mount node). Add --render…"* on a response that is not a page. The
+  shell heuristic now applies only to a 2xx page that is not a challenge. 250 tests; the four new
+  regression tests fail on 6570c5c and pass here.
 - **A browser-named request that meets a challenge while the crawlers get the page is no longer
   reported as a page that fails for browsers.** A 29 December sweep of 30 live sites found that
   vinted.de answers the request that names itself Chrome on macOS with Cloudflare's HTTP 403 gate
