@@ -689,6 +689,36 @@ test("a device-verification gate served to everyone is challenged, not ok", asyn
 });
 
 /**
+ * Regression: www.hornbach.de on 30 Dec 2026 answered a browser-named request
+ * and GPTBot, ChatGPT-User and Googlebot with Fastly's "Client Challenge"
+ * (HTTP 200, 37 words), while the other five crawlers and a plain curl got the
+ * 1,925-word shop page. 0.4.15 called the three rows "server-rendered content,
+ * bot allowed" and told the owner to put the page's main copy in the server
+ * response.
+ */
+test("a Fastly Client Challenge is named, and crawlers served the page are let through", async () => {
+  const report = await auditUrl(`${fixture.base}/fastly-challenge`, BOTS, options);
+  assert.equal(report.httpStatus, 200);
+  assert.equal(report.baseline.mitigation, "Fastly challenge");
+  const byBot = new Map(report.verdicts.map((v) => [v.bot, v]));
+  for (const name of ["GPTBot", "ChatGPT-User", "Googlebot"]) {
+    assert.equal(byBot.get(name)?.verdict, "challenged", `${name}: ${byBot.get(name)?.reason}`);
+  }
+  for (const name of ["OAI-SearchBot", "ClaudeBot", "PerplexityBot", "CCBot", "meta-externalagent"]) {
+    const verdict = byBot.get(name);
+    assert.equal(verdict?.verdict, "ok", `${name}: ${verdict?.reason}`);
+    assert.match(verdict?.reason ?? "", /Fastly challenge/);
+    assert.match(verdict?.reason ?? "", /let this crawler through/);
+  }
+  const text = report.findings.map((f) => f.message).join("\n");
+  assert.match(text, /A plain request met Fastly challenge \(HTTP 200, \d+ words\)/);
+  assert.match(text, /OAI-SearchBot, ClaudeBot, PerplexityBot, CCBot, meta-externalagent got the page through it/);
+  const advice = report.advice.join(" ");
+  assert.doesNotMatch(advice, /put the page's main copy in the server response/);
+  assert.match(advice, /met Fastly challenge instead of the page/);
+});
+
+/**
  * Regression: canva.com answered 0.4.15 with a 754 kB Cloudflare 403
  * challenge page; expedia.de with a 429. Both carry fewer than 30 words and a
  * bundle-sized inline script, so the report warned "the raw HTML looks like an

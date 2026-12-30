@@ -168,6 +168,36 @@ const BUSY_WITH_SCRIPT = `<!doctype html><html lang="en"><head><title>Expedia</t
 const AKAMAI_BM_VERIFY = `<!DOCTYPE html><html><head> <meta charset="utf-8"> <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no"> <meta http-equiv="refresh" content="5; URL='/de/?bm-verify=AAQAAAAO_____test-token'" /><title>&nbsp;</title><script> var i = 1798549747; var j = i + Number("5256" + "5625"); </script> </head> <noscript> <iframe style="border: none; height: 100%; width: 100%;" src=""></iframe></noscript><body> <iframe style="border: none; width: 100vw; height: 100vh;" src="/interstitial/ic.html"> </iframe> <script> function triggerInterstitialChallenge() {var xhr = new XMLHttpRequest(); xhr.withCredentials = true; xhr.open("POST", "/_sec/verify?provider=interstitial", true); xhr.send();} </script></body></html>`;
 const AKAMAI_DENIAL = `<!DOCTYPE HTML><HTML><HEAD><TITLE>Access Denied</TITLE></HEAD><BODY><H1>Access Denied</H1><P>You don't have permission to access this server.<P>Reference #18.6c9e645f.1798549747.1783983f</P></BODY></HTML>`;
 
+/**
+ * What www.hornbach.de answered on 30 Dec 2026: Fastly's client challenge
+ * served with HTTP 200 and a 3 kB page titled "Client Challenge" whose script
+ * and stylesheet load from /_fs-ch-<id>/. Five crawlers and a plain curl got
+ * the 1,925-word shop page; GPTBot, ChatGPT-User and Googlebot got the gate.
+ * 0.4.15 called those three rows "ok — server-rendered content, bot allowed"
+ * and told the owner to put the page's main copy in the server response.
+ */
+const FASTLY_CHALLENGE = `<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <link href="/_fs-ch-1T1wmsGaOgGaSxcX/assets/styles.css" rel="stylesheet" />
+    <title>Client Challenge</title>
+  </head>
+  <body>
+    <noscript>
+      <span>JavaScript is disabled in your browser.</span>
+      <p>Please enable JavaScript to proceed.</p>
+    </noscript>
+    <div id="loading-error" role="alert">
+      A required part of this site couldn’t load. This may be due to a browser
+      extension, network issues, or browser settings. Please check your
+      connection, disable any ad blockers, or try using a different browser.
+    </div>
+    <script>
+      loadScript('/_fs-ch-1T1wmsGaOgGaSxcX/script.js?reload=true');
+    </script>
+  </body>
+</html>`;
+
 /** robots.txt that declares training allowed. */
 const ROBOTS_ALLOW = `User-agent: *
 Allow: /
@@ -386,6 +416,12 @@ export async function startFixture(): Promise<Fixture> {
       // toadmash.net served to every client, browser and crawler alike.
       case "/device-check":
         return send(200, DEVICE_CHECK);
+      // www.hornbach.de on 30 Dec 2026: Fastly's Client Challenge for the
+      // plain browser request and GPTBot, ChatGPT-User and Googlebot; the
+      // other five crawlers and a plain curl got the shop page.
+      case "/fastly-challenge":
+        if (/Chrome\/|GPTBot|ChatGPT-User|Googlebot/i.test(ua)) return send(200, FASTLY_CHALLENGE);
+        return send(200, page("Shop", paragraphs(ARTICLE)));
       // canva.com on 29 Dec 2026: a Cloudflare 403 challenge page with a
       // bundle-sized inline script; under 30 words, so it looked like a shell.
       case "/challenge-with-script":

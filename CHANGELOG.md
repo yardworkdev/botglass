@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- **A Fastly "Client Challenge" is a challenge, not server-rendered content — and refusal advice no
+  longer names one status for every crawler.** A 30 December sweep of 30 fresh live sites found
+  www.hornbach.de answering a plain browser request and GPTBot, ChatGPT-User and Googlebot with
+  Fastly's 37-word page titled "Client Challenge" (script from `/_fs-ch-1T1wmsGaOgGaSxcX/`), while
+  OAI-SearchBot, ClaudeBot, PerplexityBot, CCBot, meta-externalagent and a plain `curl` got the
+  1,925-word shop page; 0.4.15 printed `ok — server-rendered content, bot allowed` on the three
+  rows and *"Only 37 words of text in the HTML: put the page's main copy in the server response"*.
+  The gate is now named `Fastly challenge` from its title plus its asset path (neither alone), the
+  three rows read `challenged`, and the finding names the five crawlers the gate let through.
+  www.theatlantic.com answered four crawlers HTTP 403 and meta-externalagent HTTP 402 while a plain
+  request got 403; 0.4.15 printed *"5 crawlers were refused HTTP 403"* and is now grouped by
+  status. 258 tests; the three new regression tests fail on 3d8f465 and pass here.
 - **Three more report lines that were wrong on live sites (29 Dec sweep of 30 fresh sites).**
   www.dm.de serves a plain browser request a 7-word application shell and seven of eight crawlers a
   1,778-word server-rendered page; 0.4.15 printed *"Only 7 words of text in the raw HTML. Thin pages

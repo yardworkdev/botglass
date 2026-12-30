@@ -41,6 +41,32 @@ test("a refusal carries the HTTP status the bot actually got", () => {
   assert.match(advice[0] as string, /WAF/);
 });
 
+test("a mixed refusal names each HTTP status the crawlers actually got", () => {
+  // www.theatlantic.com, 30 Dec 2026: four crawlers got HTTP 403 and
+  // meta-externalagent HTTP 402 while a plain request got 403; 0.4.15 said
+  // "5 crawlers were refused HTTP 403".
+  const page = makePage({
+    verdicts: [
+      ["GPTBot", "error"],
+      ["OAI-SearchBot", "error"],
+      ["ChatGPT-User", "error"],
+      ["Googlebot", "error"],
+      ["meta-externalagent", "error"],
+    ],
+    botStatuses: {
+      GPTBot: 403,
+      "OAI-SearchBot": 403,
+      "ChatGPT-User": 403,
+      Googlebot: 403,
+      "meta-externalagent": 402,
+    },
+    baselineStatus: 403,
+  });
+  const advice = adviceForPage(page);
+  assert.match(advice[0] as string, /4 crawlers were refused HTTP 403/);
+  assert.match(advice[0] as string, /meta-externalagent was refused HTTP 402/);
+});
+
 test("Googlebot alone refused while the AI names are served is not a Google block", () => {
   // Seen on three German mid-caps on 14 Dec: a Googlebot-named request got 403
   // while GPTBot, OAI-SearchBot, ChatGPT-User and ClaudeBot all got the page.

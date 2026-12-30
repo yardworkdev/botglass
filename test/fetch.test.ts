@@ -83,6 +83,21 @@ test("Akamai Bot Manager's bm-verify interstitial is named from its gate documen
   );
 });
 
+test("Fastly's Client Challenge is named from its title and asset path", () => {
+  // www.hornbach.de, 30 Dec 2026: HTTP 200, 37 words, script and stylesheet
+  // loaded from /_fs-ch-<id>/.
+  assert.equal(
+    edgeMitigation(
+      {},
+      `<title>Client Challenge</title><link href="/_fs-ch-1T1wmsGaOgGaSxcX/assets/styles.css"><script>loadScript('/_fs-ch-1T1wmsGaOgGaSxcX/script.js?reload=true')</script>`,
+    ),
+    "Fastly challenge",
+  );
+  // Either marker alone is not the gate document.
+  assert.equal(edgeMitigation({}, `<title>Client Challenge</title><p>What is this page?</p>`), null);
+  assert.equal(edgeMitigation({}, `<title>An article</title><script src="/_fs-ch-abc/script.js"></script>`), null);
+});
+
 test("Akamai's own denial page is named, and a branded 403 behind Akamai is not", () => {
   assert.equal(
     edgeMitigation({ server: "AkamaiGHost" }, "<HTML><HEAD><TITLE>Access Denied</TITLE></HEAD><BODY>"),

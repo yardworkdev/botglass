@@ -157,7 +157,7 @@ The exit code stays 0 until you ask for a gate with `--fail-on` or `--max-js-onl
 | `js-dependent` | content arrives only after JavaScript | measured with `--render` (raw text under half of the rendered text, rendered page at least 50 words), otherwise a labelled heuristic (near-empty body plus an app mount node) |
 | `ua-generic` | the page is stripped for every client that is not a browser, so this crawler is not being singled out | a plain `curl` request receives the same short page (same text, or word counts within a few words of each other) while a browser gets materially more — the rule in front of the site is about clients, not about this crawler |
 | `cloaked` | the crawler gets different or far less text than a browser, and not because it is a bot | 5-word-shingle Jaccard similarity below 0.5 with at least 30 words on both sides, or a browser page of 100+ words while the crawler gets under a fifth — and the short page is *not* the one a plain `curl` request gets |
-| `challenged` | the edge answered a challenge page, not the content | a recognised challenge product signed the response and the text inside it is the interstitial itself — under 50 words for a CDN or WAF (AWS WAF answers `202` with `x-amzn-waf-action: challenge`, or `202` whose script-only body calls `AwsWafIntegration`; Cloudflare, Vercel, DataDome, HUMAN), ToadMash's device check (`<title>Verifying Device</title>` plus a script from `toadmash.net`, 14 words), Akamai Bot Manager's bm-verify interstitial (a `bm-verify=` token plus `/_sec/verify?provider=interstitial` or `triggerInterstitialChallenge()`, 0 words), or Anubis's own proof-of-work page (`<script id="anubis_challenge">`, 65–186 words) — the request never reached the origin, and answering a challenge is something no crawler does |
+| `challenged` | the edge answered a challenge page, not the content | a recognised challenge product signed the response and the text inside it is the interstitial itself — under 50 words for a CDN or WAF (AWS WAF answers `202` with `x-amzn-waf-action: challenge`, or `202` whose script-only body calls `AwsWafIntegration`; Cloudflare, Vercel, DataDome, HUMAN), ToadMash's device check (`<title>Verifying Device</title>` plus a script from `toadmash.net`, 14 words), Fastly's client challenge (`<title>Client Challenge</title>` plus an asset path under `/_fs-ch-<id>/`, 37 words), Akamai Bot Manager's bm-verify interstitial (a `bm-verify=` token plus `/_sec/verify?provider=interstitial` or `triggerInterstitialChallenge()`, 0 words), or Anubis's own proof-of-work page (`<script id="anubis_challenge">`, 65–186 words) — the request never reached the origin, and answering a challenge is something no crawler does |
 | `robots-blocked` | robots.txt forbids this crawler here | RFC 9309 matching: longest path wins, `Allow` wins ties, `*` groups respected |
 | `ua-blocked` | the server refuses the crawler | any 4xx for the bot while a plain request gets 2xx — the standard refusal codes (401/403/406/429/451) on their own, and any other 4xx (spiegel.de's 471, x.com's 402) when only the crawler gets it |
 | `error` | nothing useful to say about the content | no answer at all, a 5xx, or the same failure for a plain request too — including an edge that refuses both, named when its signature is recognised |
@@ -327,7 +327,7 @@ it after comparing, so the next run measures against the newest state.
   page stripped for every bot reads as cloaking aimed at one; with it, `ua-generic` says which. When
   that request fails or is refused, the verdicts fall back to the browser comparison.
 - **A challenge is a gate, not the page.** When AWS WAF, Cloudflare, Vercel, DataDome, HUMAN, ToadMash,
-  Akamai Bot Manager or Anubis answers a client with a challenge instead of content, the row says
+  Fastly, Akamai Bot Manager or Anubis answers a client with a challenge instead of content, the row says
   `challenged` and names the
   product; nothing was served to that client, so there is no text to compare. AWS WAF sends it as
   `202` with an empty body and `x-amzn-waf-action: challenge`, or as a `202` whose script-only body
@@ -338,7 +338,10 @@ it after comparing, so the next run measures against the newest state.
   arrives is the gate — and its own explanation, 65 to 186 words, is not the site's copy. ToadMash's
   device check answers `200` with a 14-word "Verifying Device" page whose script loads from
   `toadmash.net` (www.thetimes.co.uk, 29 December 2026); it is the gate for the same reason, and its
-  word count is not a thin page to rewrite. Akamai Bot Manager's bm-verify interstitial answers `200`
+  word count is not a thin page to rewrite. Fastly's client challenge answers `200` with a 3 kB page
+  titled "Client Challenge" whose script loads from `/_fs-ch-<id>/` (www.hornbach.de, 30 December
+  2026: the gate for GPTBot, ChatGPT-User and Googlebot, the 1,925-word shop page for the other
+  five crawlers and a plain `curl`). Akamai Bot Manager's bm-verify interstitial answers `200`
   with a 2 kB, 0-word page: a meta refresh carrying a single-use `bm-verify=` token, an iframe to
   `/_sec/verify?provider=interstitial` and `triggerInterstitialChallenge()` (www.zara.com/de,
   29 December 2026), while its crawler requests got Akamai's 403 denial page. The application-shell
