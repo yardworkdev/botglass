@@ -930,3 +930,65 @@ test("a 404 robots.txt stays quiet, because that is a normal site", () => {
   );
   assert.equal(findings.filter((f) => /robots\.txt/.test(f.message)).length, 0);
 });
+
+/**
+ * 30 Dec 2026, www.amnesty.org: the browser-named request to /robots.txt met
+ * Cloudflare's 403 challenge while curl and GPTBot read the real file with
+ * HTTP 200 (1,906 bytes, `User-agent: PerplexityBot` / `Disallow: /`). 0.4.15
+ * reported "robots.txt could not be read (HTTP 403) … no rules", called
+ * PerplexityBot "ok — server-rendered content, bot allowed" and said all eight
+ * crawler rows got the page through the gate.
+ */
+test("robots.txt is read as another client when the browser request is challenged", async () => {
+  const fx = await startFixture({ robots: "browser-challenge" });
+  try {
+    const report = await auditUrl(`${fx.base}/cloudflare-challenge-browser`, BOTS, options);
+    const perplexity = report.verdicts.find((v) => v.bot === "PerplexityBot");
+    assert.equal(perplexity?.verdict, "robots-blocked", perplexity?.reason);
+    assert.match(perplexity?.reason ?? "", /Disallow: \//);
+    for (const verdict of report.verdicts.filter((v) => v.bot !== "PerplexityBot")) {
+      assert.equal(verdict.verdict, "ok", `${verdict.bot}: ${verdict.reason}`);
+    }
+    const text = report.findings.map((f) => f.message).join("\n");
+    assert.doesNotMatch(text, /could not be read/, "the file was readable as a crawler");
+    assert.match(
+      text,
+      /robots\.txt answered the browser-named request with HTTP 403, Cloudflare challenge, so the rules were read as a plain curl request\./,
+    );
+    const threat = report.findings.find((f) => f.level === "error");
+    assert.match(threat?.message ?? "", /got the page through it/);
+    assert.doesNotMatch(threat?.message ?? "", /All 8 crawler rows/);
+  } finally {
+    await fx.close();
+  }
+});
+
+/**
+ * 30 Dec 2026, www.decathlon.de: /robots.txt answered the browser-named
+ * request HTTP 403 and curl HTTP 503, while GPTBot read the 2,183-byte file.
+ * 0.4.15 reported the file unreadable there too.
+ */
+test("robots.txt is read as a crawler when the browser request and curl are both refused", async () => {
+  const fx = await startFixture({ robots: "browser-and-curl" });
+  try {
+    const report = await auditUrl(`${fx.base}/challenge`, one("PerplexityBot"), options);
+    const verdict = report.verdicts[0];
+    assert.equal(verdict?.verdict, "robots-blocked", verdict?.reason);
+    assert.match(report.findings.map((f) => f.message).join("\n"), /so the rules were read as a request naming GPTBot\./);
+  } finally {
+    await fx.close();
+  }
+});
+
+test("a robots.txt refused to every client still reports the file unreadable", async () => {
+  const fx = await startFixture({ robots: "all-refused" });
+  try {
+    const report = await auditUrl(`${fx.base}/ssr`, one("PerplexityBot"), options);
+    assert.equal(report.verdicts[0]?.verdict, "ok");
+    const text = report.findings.map((f) => f.message).join("\n");
+    assert.match(text, /robots\.txt at .* could not be read \(HTTP 403\)/);
+    assert.doesNotMatch(text, /so the rules were read/);
+  } finally {
+    await fx.close();
+  }
+});
