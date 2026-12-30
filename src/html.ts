@@ -116,7 +116,14 @@ export interface ShellCheck {
   inlineScriptBytes: number;
 }
 
-const ROOT_MARKER = /<div[^>]+id=["'](root|app|__next|__nuxt|react-root|svelte)["'][^>]*>/i;
+// A `<div id="root">` and friends, plus custom-element roots: Angular's
+// <app-root> and prefixed forms such as <hp-app-root>. www.ryanair.com is
+// such a page: 4,734 bytes of HTML whose only text is the <title> "Ryanair",
+// an empty <hp-app-root> and module scripts. Not matching the custom element
+// made it fall through to "ok — server-rendered content, bot allowed" on every
+// row (30 Dec 2026).
+const ROOT_MARKER =
+  /<div[^>]+id=["'](root|app|__next|__nuxt|react-root|svelte)["'][^>]*>|<(?:[a-z][a-z0-9]*-)?app-root\b[^>]*>/i;
 
 /**
  * A guess, clearly labelled as one: a body with almost no text plus an empty

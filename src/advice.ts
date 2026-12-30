@@ -267,9 +267,20 @@ export function adviceForPage(page: PageReport): string[] {
   }
   const js = groups.get("js-dependent");
   if (js) {
-    out.push(
-      `${listBots(js)} ${js.length === 1 ? "does" : "do"} not run JavaScript: server-render the page text (SSR, static generation or prerender).`,
-    );
+    // Googlebot renders JavaScript before indexing (the report's INFO line
+    // says so); "Googlebot does not run JavaScript" cannot be the fix line in
+    // the same report (www.dw.com, 30 Dec 2026).
+    const noJs = js.filter((name) => name !== "Googlebot");
+    if (noJs.length > 0) {
+      out.push(
+        `${listBots(noJs)} ${noJs.length === 1 ? "does" : "do"} not run JavaScript: server-render the page text (SSR, static generation or prerender).`,
+      );
+    }
+    if (js.includes("Googlebot")) {
+      out.push(
+        "Googlebot renders JavaScript before indexing, so its row is a lower bound; server-rendering the page text is the reliable fix.",
+      );
+    }
   }
 
   out.push(...pageAdvice(page, js !== undefined, edgeCovered));

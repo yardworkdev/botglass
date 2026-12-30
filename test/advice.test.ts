@@ -252,13 +252,35 @@ test("more than four bots collapse to a count", () => {
   const page = makePage({
     verdicts: [
       ["GPTBot", "js-dependent"],
+      ["OAI-SearchBot", "js-dependent"],
+      ["ChatGPT-User", "js-dependent"],
       ["ClaudeBot", "js-dependent"],
       ["PerplexityBot", "js-dependent"],
-      ["CCBot", "js-dependent"],
-      ["Googlebot", "js-dependent"],
     ],
   });
   assert.match(adviceForPage(page)[0] as string, /^5 crawlers do not run JavaScript/);
+});
+
+test("Googlebot's js-dependent row is not told it does not run JavaScript", () => {
+  // www.dw.com, 30 Dec 2026: the INFO line in the same report says Googlebot
+  // renders JavaScript before indexing; the fix line said the opposite.
+  const page = makePage({ verdicts: [["Googlebot", "js-dependent"]] });
+  const advice = adviceForPage(page).join("\n");
+  assert.doesNotMatch(advice, /Googlebot does not run JavaScript/);
+  assert.match(advice, /Googlebot renders JavaScript before indexing/);
+});
+
+test("a mixed js-dependent list keeps Googlebot out of the does-not-run line", () => {
+  const page = makePage({
+    verdicts: [
+      ["GPTBot", "js-dependent"],
+      ["Googlebot", "js-dependent"],
+    ],
+  });
+  const advice = adviceForPage(page);
+  assert.match(advice[0] as string, /^GPTBot does not run JavaScript/);
+  assert.match(advice.join("\n"), /Googlebot renders JavaScript before indexing/);
+  assert.doesNotMatch(advice.join("\n"), /GPTBot and Googlebot do not run JavaScript/);
 });
 
 /**
