@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+- **robots.txt is read as a crawler when the browser request is challenged.** A 30 December
+  sweep of 30 fresh live sites found www.amnesty.org answering the browser-named request to
+  `/robots.txt` with Cloudflare's 403 challenge while curl and GPTBot read the real file — HTTP
+  200, 1,906 bytes, `User-agent: PerplexityBot` / `Disallow: /`. 0.4.15 printed `PerplexityBot …
+  ok — server-rendered content, bot allowed`, *"robots.txt at … could not be read (HTTP 403).
+  Without a readable robots.txt there are no rules, so every crawler is allowed by default"* and
+  *"All 8 crawler rows below got the page through it"*. When the browser-named request gets no
+  usable robots file (a failed fetch, 4xx/5xx other than 404/410, a challenge page or HTML), the
+  rules are now read again as plain `curl/8.5.0` and then as the crawlers, the first usable
+  answer is used, and an INFO line says which client read them. On amnesty.org `PerplexityBot`
+  now reads `robots-blocked` (reason: `robots.txt Disallow: / disallows /en/`), the no-rules
+  warning is gone, and the edge error names the seven crawlers the gate let through; the same
+  site answered the browser request for the page with that challenge too. www.decathlon.de
+  answered the browser 403 for `/robots.txt` while the 2,183-byte file was readable and is read
+  the same way (a manual curl returned 503 once that evening, so the fallback also tries the
+  crawlers after curl). A robots.txt refused to every client (www.bauhaus.info,
+  www.willhaben.at) still reports the file unreadable. 261 tests; the two new regression tests
+  fail on 7fc960f and pass here.
 - **A Fastly "Client Challenge" is a challenge, not server-rendered content — and refusal advice no
   longer names one status for every crawler.** A 30 December sweep of 30 fresh live sites found
   www.hornbach.de answering a plain browser request and GPTBot, ChatGPT-User and Googlebot with

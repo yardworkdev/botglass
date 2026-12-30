@@ -221,12 +221,41 @@ const SITEMAP_INDEX = `<?xml version="1.0" encoding="UTF-8"?>
   <sitemap><loc>__BASE__/sitemap.xml</loc></sitemap>
 </sitemapindex>`;
 
+/**
+ * The shape of www.amnesty.org's robots.txt, read as curl and GPTBot with
+ * HTTP 200 (1,906 bytes) on 30 Dec 2026: a wildcard group with path rules and
+ * a PerplexityBot group that disallows the whole site. The browser-named
+ * request to /robots.txt met Cloudflare's 403 challenge instead, and 0.4.15
+ * called the file unreadable, called PerplexityBot "bot allowed" and advised
+ * nothing about its robots group.
+ */
+const ROBOTS_PERPLEXITY_BLOCKED = `# trimmed to the lines that decide the verdict
+User-agent: *
+Disallow: /search/
+
+User-agent: PerplexityBot
+Disallow: /
+`;
+
+export interface FixtureOptions {
+  /**
+   * How /robots.txt answers when the browser-named request is refused, from
+   * live sites measured on 30 Dec 2026:
+   * - "browser-challenge": www.amnesty.org — Cloudflare's 403 challenge to the
+   *   browser-named request, the rules with HTTP 200 to curl and GPTBot.
+   * - "browser-and-curl": www.decathlon.de — 403 to the browser, 503 to curl,
+   *   the rules with HTTP 200 to GPTBot.
+   * - "all-refused": www.bauhaus.info — 403 to every client.
+   */
+  robots?: "browser-challenge" | "browser-and-curl" | "all-refused";
+}
+
 export interface Fixture {
   base: string;
   close(): Promise<void>;
 }
 
-export async function startFixture(): Promise<Fixture> {
+export async function startFixture(options: FixtureOptions = {}): Promise<Fixture> {
   const hits: string[] = [];
   /** How many times each path has been asked for, for routes whose answer moves. */
   const counts = new Map<string, number>();
@@ -244,8 +273,31 @@ export async function startFixture(): Promise<Fixture> {
     };
 
     switch (url.pathname) {
-      case "/robots.txt":
-        return send(200, ROBOTS, "text/plain; charset=utf-8");
+      case "/robots.txt": {
+        if (options.robots === "all-refused") {
+          return send(403, page("Forbidden", "<p>Access denied.</p>"));
+        }
+        if (options.robots === "browser-challenge" && /Chrome\//.test(ua)) {
+          res.writeHead(403, {
+            "content-type": "text/html; charset=utf-8",
+            server: "cloudflare",
+            "cf-mitigated": "challenge",
+          });
+          return res.end(CHALLENGE);
+        }
+        if (options.robots === "browser-and-curl") {
+          if (/Chrome\//.test(ua)) {
+            res.writeHead(403, {
+              "content-type": "text/html; charset=utf-8",
+              server: "cloudflare",
+              "cf-mitigated": "challenge",
+            });
+            return res.end(CHALLENGE);
+          }
+          if (/^curl\//i.test(ua)) return send(503, "upstream connect error or disconnect/reset before headers");
+        }
+        return send(200, options.robots ? ROBOTS_PERPLEXITY_BLOCKED : ROBOTS, "text/plain; charset=utf-8");
+      }
       case "/robots-allow.txt":
         return send(200, ROBOTS_ALLOW, "text/plain; charset=utf-8");
       case "/robots-bad.txt":

@@ -317,6 +317,14 @@ it after comparing, so the next run measures against the newest state.
   usually depends on.
 - **robots.txt is parsed, not obeyed.** The tool fetches anyway, because seeing whether the
   server enforces its own rules is useful. A compliant crawler would stop at the block.
+- **robots.txt is read as a crawler when the browser request is turned away.** A bot gate in
+  front of `/robots.txt` can challenge or refuse the browser-named request while crawlers get
+  the file (www.amnesty.org, 30 Dec 2026: browser 403 challenge, curl and GPTBot 200 with
+  `User-agent: PerplexityBot` / `Disallow: /`). When the browser-named request receives no
+  usable robots file (a failed fetch, 4xx/5xx other than 404/410, a challenge page or HTML),
+  botglass asks again as plain `curl/8.5.0` and then as each crawler, uses the first usable
+  answer, and says in the report which client read the rules. A 404 or 410 is still treated as
+  "no file".
 - **`cloaked` from similarity is a heuristic; the stub rule is measured.** They name the numbers
   behind them; if the numbers look wrong, the verdict is wrong. A browser page of at least 100
   words against a crawler response under a fifth of that is a plain word count, not a guess, and

@@ -6,7 +6,7 @@
  * each rule without a network.
  */
 
-import { BASELINE, CONTROL, type BotIdentity } from "./bots.js";
+import { BASELINE, BOTS, CONTROL, type BotIdentity } from "./bots.js";
 import { extractPage, looksLikeSpaShell } from "./html.js";
 import { fetchAs, isChallengeMitigation, isCrawlerSpecificRefusal, isRefusal, originOf, sleep } from "./fetch.js";
 import { isAllowed, parseRobots, pathWithQueryOf, type RobotsGroup } from "./robots.js";
@@ -46,6 +46,29 @@ export interface RobotsCache {
   status: number | null;
   groups: RobotsGroup[];
   error: string | null;
+  /**
+   * Set when the browser-named request did not get a robots file and the rules
+   * were read as another client instead.
+   */
+  readAs?: { client: string; status: number | null; mitigation: string | null } | null;
+}
+
+type RobotsOutcome = Awaited<ReturnType<typeof fetchAs>>;
+
+/**
+ * A response that can be the site's robots rules: a 2xx text file that is
+ * neither a challenge page nor HTML. An HTML body is a challenge or a fallback
+ * index page, and neither holds robots rules.
+ */
+function isUsableRobots(outcome: RobotsOutcome): boolean {
+  return (
+    outcome.error === null &&
+    outcome.status !== null &&
+    outcome.status >= 200 &&
+    outcome.status < 300 &&
+    !isChallengeMitigation(outcome.mitigation) &&
+    !/^\s*</.test(outcome.body.slice(0, 200))
+  );
 }
 
 export async function loadRobots(
@@ -53,7 +76,34 @@ export async function loadRobots(
   options: Pick<AuditOptions, "timeoutMs">,
 ): Promise<RobotsCache> {
   const robotsUrl = `${originOf(url)}/robots.txt`;
-  const outcome = await fetchAs(robotsUrl, BASELINE.userAgent, { timeoutMs: options.timeoutMs });
+  let outcome = await fetchAs(robotsUrl, BASELINE.userAgent, { timeoutMs: options.timeoutMs });
+  let readAs: RobotsCache["readAs"] = null;
+
+  // A browser-named request to /robots.txt can meet the edge's bot gate while
+  // crawlers read the file: www.amnesty.org answered Cloudflare's 403 challenge
+  // to the browser and HTTP 200 with 1,906 bytes of rules (`User-agent:
+  // PerplexityBot` / `Disallow: /`) to GPTBot and curl on 30 Dec 2026, and
+  // 0.4.15 reported "robots.txt could not be read (HTTP 403) … no rules" and
+  // called PerplexityBot "bot allowed". www.decathlon.de was the same for the
+  // browser (403) and curl (503), with the 2,183-byte file readable as GPTBot.
+  // So when the browser-named answer is no robots file, read it as a plain
+  // client and then as the crawlers, and use the first answer that is one.
+  // A 404/410 stays the site's answer: the file is not there.
+  const missing = outcome.error === null && (outcome.status === 404 || outcome.status === 410);
+  if (!missing && !isUsableRobots(outcome)) {
+    for (const identity of [CONTROL, ...BOTS]) {
+      const alternate = await fetchAs(robotsUrl, identity.userAgent, { timeoutMs: options.timeoutMs });
+      if (isUsableRobots(alternate)) {
+        readAs = {
+          client: identity.name,
+          status: outcome.status,
+          mitigation: outcome.mitigation,
+        };
+        outcome = alternate;
+        break;
+      }
+    }
+  }
   if (outcome.error) {
     return {
       available: false,
@@ -61,18 +111,20 @@ export async function loadRobots(
       status: outcome.status,
       groups: [],
       error: outcome.error,
+      readAs,
     };
   }
   if (outcome.status === 404 || outcome.status === 410) {
     return { available: false, url: robotsUrl, status: outcome.status, groups: [], error: null };
   }
-  if (outcome.status === null || outcome.status >= 400) {
+  if (outcome.status === undefined || outcome.status === null || outcome.status >= 400) {
     return {
       available: false,
       url: robotsUrl,
       status: outcome.status,
       groups: [],
       error: `HTTP ${outcome.status} (treated as allow all)`,
+      readAs,
     };
   }
   const groups = parseRobots(outcome.body);
@@ -88,6 +140,7 @@ export async function loadRobots(
     error: htmlInstead
       ? "it is an HTML page, not a robots file (usually a fallback that serves index.html for every path)"
       : null,
+    readAs,
   };
 }
 
@@ -538,6 +591,17 @@ export function collectFindings(
     }
   }
 
+  if (robots && robots.available && robots.readAs) {
+    // Say which client read the rules when the browser-named request did not:
+    // the verdicts below rest on a file that request could not see.
+    const read = robots.readAs;
+    const answered = `HTTP ${read.status ?? "no answer"}${read.mitigation ? `, ${read.mitigation}` : ""}`;
+    const who = read.client === CONTROL.name ? "a plain curl request" : `a request naming ${read.client}`;
+    findings.push({
+      level: "info",
+      message: `robots.txt answered the browser-named request with ${answered}, so the rules were read as ${who}.`,
+    });
+  }
   if (robots && robots.error && !robots.available) {
     // RFC 9309: a robots.txt a crawler cannot read is not "no rules", it is
     // "do not crawl". Saying "bot allowed" over a broken robots.txt is the one
