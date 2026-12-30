@@ -84,6 +84,22 @@ export function edgeMitigation(headers: Record<string, string>, body: string): s
   ) {
     return "ToadMash device check";
   }
+  // Fastly's client challenge (bot management / DDoS protection) answers with
+  // HTTP 200 and a small page titled "Client Challenge" whose script and
+  // stylesheet load from /_fs-ch-<id>/. Measured 30 Dec 2026 on www.hornbach.de:
+  // a browser-named request and GPTBot, ChatGPT-User and Googlebot got the
+  // 37-word gate, while OAI-SearchBot, ClaudeBot, PerplexityBot, CCBot,
+  // meta-externalagent and a plain curl got the 1,925-word shop page. 0.4.15
+  // called the three rows "ok — server-rendered content, bot allowed" and told
+  // the owner to put the page's main copy in the server response. The title
+  // alone can sit on a help page about the challenge and the path alone on an
+  // article; both together are the gate document.
+  if (
+    /\/_fs-ch-[A-Za-z0-9]+\//.test(body) &&
+    /<title[^>]*>\s*Client Challenge\s*<\/title>/i.test(body)
+  ) {
+    return "Fastly challenge";
+  }
   // "Just a moment" on its own is ordinary page copy: vinted.de's live page
   // carries "Just a moment while we process your payment." in its checkout
   // strings and 29 Dec 2026 that labelled its real 200 page (1.78 MB) a
@@ -146,6 +162,7 @@ const CHALLENGE_MITIGATIONS = new Set([
   "Anubis challenge",
   "ToadMash device check",
   "Akamai Bot Manager challenge",
+  "Fastly challenge",
 ]);
 
 export function isChallengeMitigation(name: string | null): boolean {

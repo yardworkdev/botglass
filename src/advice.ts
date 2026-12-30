@@ -140,6 +140,17 @@ export function adviceForPage(page: PageReport): string[] {
     );
 
     if (refused.length > 0) {
+      // The refusal code can differ between crawlers: on www.theatlantic.com
+      // (30 Dec 2026) four got HTTP 403 and meta-externalagent HTTP 402, and
+      // naming all five "refused HTTP 403" came from the first row alone.
+      const byStatus = new Map<number, string[]>();
+      for (const name of refused) {
+        const botStatus = statusOf.get(name);
+        if (typeof botStatus !== "number") continue;
+        const names = byStatus.get(botStatus) ?? [];
+        names.push(name);
+        byStatus.set(botStatus, names);
+      }
       const status = statusOf.get(refused[0] as string) ?? null;
       const edge = page.bots.find((bot) => refused.includes(bot.bot) && bot.mitigation !== null)?.mitigation ?? null;
       const cause =
@@ -151,8 +162,12 @@ export function adviceForPage(page: PageReport): string[] {
               ? "authentication at your edge"
               : "bot management at your edge";
       edgeCovered = true;
+      const parts = Array.from(byStatus.entries()).map(
+        ([code, names]) =>
+          `${collapseBots(names)} ${names.length === 1 ? "was" : "were"} refused HTTP ${code}${edge ? ` by ${edge}` : ""}`,
+      );
       out.push(
-        `${collapseBots(refused)} ${refused.length === 1 ? "was" : "were"} refused HTTP ${status}${edge ? ` by ${edge}` : ""}; a plain request (no JavaScript) got the same. Check ${cause}, not robots.txt.`,
+        `${parts.join(", ")}; a plain request (no JavaScript) got the same. Check ${cause}, not robots.txt.`,
       );
     }
     if (answered.length > 0) {
