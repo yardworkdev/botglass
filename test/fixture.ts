@@ -77,6 +77,26 @@ const SHELL = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title
 <body><div id="root"></div><noscript>You need JavaScript to view this app.</noscript>
 <script src="/app.js"></script></body></html>`;
 
+/**
+ * What www.ryanair.com answered on 30 Dec 2026 (HTTP 200 at /de/de): 4,734
+ * bytes of HTML whose only readable text is the <title> "Ryanair" (1 word),
+ * an empty custom-element root <hp-app-root> and module scripts. The shell
+ * marker only knew <div id="root"> and friends, so every row read
+ * "ok — server-rendered content, bot allowed".
+ */
+const ANGULAR_SHELL = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Ryanair</title>
+<script>function detectLang(){return "en"}</script></head>
+<body><hp-app-root></hp-app-root>
+<script src="/homepage_dist/desktop/main.js" type="module"></script></body></html>`;
+
+/** robots.txt that blocks every crawler except Googlebot (www.dw.com, 30 Dec 2026). */
+const ROBOTS_GOOGLEBOT_ONLY = `User-agent: *
+Disallow: /
+
+User-agent: Googlebot
+Allow: /
+`;
+
 const ROBOTS = `# fixture robots
 User-agent: GPTBot
 Disallow: /secret
@@ -246,8 +266,9 @@ export interface FixtureOptions {
    * - "browser-and-curl": www.decathlon.de — 403 to the browser, 503 to curl,
    *   the rules with HTTP 200 to GPTBot.
    * - "all-refused": www.bauhaus.info — 403 to every client.
+   * - "googlebot-only": www.dw.com — everything disallowed except Googlebot.
    */
-  robots?: "browser-challenge" | "browser-and-curl" | "all-refused";
+  robots?: "browser-challenge" | "browser-and-curl" | "all-refused" | "googlebot-only";
 }
 
 export interface Fixture {
@@ -276,6 +297,9 @@ export async function startFixture(options: FixtureOptions = {}): Promise<Fixtur
       case "/robots.txt": {
         if (options.robots === "all-refused") {
           return send(403, page("Forbidden", "<p>Access denied.</p>"));
+        }
+        if (options.robots === "googlebot-only") {
+          return send(200, ROBOTS_GOOGLEBOT_ONLY, "text/plain; charset=utf-8");
         }
         if (options.robots === "browser-challenge" && /Chrome\//.test(ua)) {
           res.writeHead(403, {
@@ -312,6 +336,10 @@ export async function startFixture(options: FixtureOptions = {}): Promise<Fixtur
         return send(200, page("Thin page", "<p>Almost no words here.</p>"));
       case "/client-only":
         return send(200, SHELL);
+      // www.ryanair.com on 30 Dec 2026: a 1-word Angular application shell
+      // whose root is a custom element, not <div id="root">.
+      case "/angular-shell":
+        return send(200, ANGULAR_SHELL);
       // What www.instagram.com answered on 27 Dec 2026: a browser user agent
       // gets the 1-word application shell, every crawler gets a server-rendered
       // login page. The crawler is not waiting for JavaScript — it got a

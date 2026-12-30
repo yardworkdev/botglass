@@ -627,9 +627,16 @@ export function collectFindings(
     const detail = jsOnly && jsOnly.renderedWords > 0
       ? `${Math.max(0, Math.round((1 - baseline.wordCount / jsOnly.renderedWords) * 100))}% of the text a browser renders (${baseline.wordCount} of ${jsOnly.renderedWords} words) never reaches them`
       : `the raw HTML is an application shell (${baseline.wordCount} words) and their rows carry at most ${mostWords} words`;
+    // Googlebot renders JavaScript, as the INFO line right below this WARN
+    // says. Saying "these crawlers do not run JavaScript" about a list that
+    // includes Googlebot contradicted that line in the same report (www.dw.com,
+    // 30 Dec 2026: Googlebot was the only js-dependent row).
+    const because = jsDependent.includes("Googlebot")
+      ? ""
+      : ", because these crawlers do not run JavaScript";
     findings.push({
       level: "warn",
-      message: `JavaScript-only content for ${jsDependent.join(", ")}: ${detail}, because these crawlers do not run JavaScript.`,
+      message: `JavaScript-only content for ${jsDependent.join(", ")}: ${detail}${because}.`,
     });
     const first = jsOnly?.sample[0];
     if (first) {

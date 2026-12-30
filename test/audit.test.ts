@@ -266,6 +266,52 @@ test("without a renderer the shell is flagged as a heuristic js-dependent", asyn
   assert.ok(report.findings.some((f) => /Application|application shell/.test(f.message)));
 });
 
+test("a one-word Angular shell is js-dependent, not server-rendered content", async () => {
+  // www.ryanair.com, 30 Dec 2026: HTTP 200 at /de/de with a 4,734-byte page
+  // whose only HTML text is the <title> "Ryanair" (1 word), an empty custom
+  // element <hp-app-root> and module scripts. 0.4.15 printed "ok —
+  // server-rendered content, bot allowed" on all eight rows.
+  const report = await auditUrl(`${fixture.base}/angular-shell`, BOTS, options);
+  assert.equal(report.baseline.wordCount, 1);
+  for (const v of report.verdicts) {
+    assert.equal(v.verdict, "js-dependent", `${v.bot}: ${v.reason}`);
+    assert.doesNotMatch(v.reason, /server-rendered content/);
+    assert.match(v.reason, /application shell \(1 words\)/);
+  }
+  const text = report.findings.map((f) => f.message).join("\n");
+  assert.match(text, /JavaScript-only content for/);
+  assert.doesNotMatch(text, /because these crawlers do not run JavaScript/);
+  assert.match(text, /Googlebot is the exception/);
+  const advice = report.advice.join("\n");
+  assert.doesNotMatch(advice, /Googlebot does not run JavaScript/);
+  assert.match(advice, /7 crawlers do not run JavaScript/);
+  assert.match(advice, /Googlebot renders JavaScript before indexing/);
+});
+
+test("Googlebot js-dependent is not told it does not run JavaScript", async () => {
+  // www.dw.com, 30 Dec 2026: robots.txt disallows seven crawlers, Googlebot is
+  // allowed and gets the application shell. 0.4.15 printed "JavaScript-only
+  // content for Googlebot: … because these crawlers do not run JavaScript",
+  // then "Googlebot is the exception: it renders JavaScript", and the fix line
+  // said "Googlebot does not run JavaScript".
+  const fx = await startFixture({ robots: "googlebot-only" });
+  try {
+    const report = await auditUrl(`${fx.base}/angular-shell`, BOTS, options);
+    const google = report.verdicts.find((v) => v.bot === "Googlebot");
+    assert.equal(google?.verdict, "js-dependent", google?.reason);
+    assert.equal(report.verdicts.filter((v) => v.verdict === "robots-blocked").length, 7);
+    const text = report.findings.map((f) => f.message).join("\n");
+    assert.match(text, /JavaScript-only content for Googlebot:/);
+    assert.doesNotMatch(text, /do not run JavaScript/);
+    assert.match(text, /Googlebot is the exception/);
+    const advice = report.advice.join("\n");
+    assert.doesNotMatch(advice, /Googlebot does not run JavaScript/);
+    assert.match(advice, /Googlebot renders JavaScript before indexing/);
+  } finally {
+    await fx.close();
+  }
+});
+
 test("a crawler served a real page while the browser gets an app shell is not js-dependent", async () => {
   // www.instagram.com, 27 Dec 2026: a plain browser request got a 1-word
   // application shell, every crawler got a 120-word server-rendered login page.

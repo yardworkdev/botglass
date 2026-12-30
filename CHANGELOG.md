@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+- **A one-word Angular shell is not "server-rendered content", and the Googlebot row no
+  longer contradicts itself.** A 30 December sweep of 30 fresh live sites found
+  www.ryanair.com answering HTTP 200 at /de/de with 4,734 bytes of HTML whose only readable
+  text is the `<title>` "Ryanair" (1 word), an empty `<hp-app-root>` custom element and
+  module scripts; 0.4.15 printed `ok — server-rendered content, bot allowed` on all eight
+  rows, because the shell marker only knew `<div id="root">` and friends. Custom-element
+  roots (`<app-root>`, `<hp-app-root>`) now count as the app mount node, so ryanair's rows
+  read `js-dependent`. And www.dw.com (robots.txt disallows seven crawlers, Googlebot is
+  allowed and gets the 0-word shell) printed *"JavaScript-only content for Googlebot: …,
+  because these crawlers do not run JavaScript"*, two lines above *"Googlebot is the
+  exception: it renders JavaScript before indexing"*, and the fix line said
+  *"Googlebot does not run JavaScript: server-render the page text"*; the warning and the
+  fix line no longer claim Googlebot does not run JavaScript. 265 tests; the four new
+  regression tests fail on ca5c0de and pass here.
 - **robots.txt is read as a crawler when the browser request is challenged.** A 30 December
   sweep of 30 fresh live sites found www.amnesty.org answering the browser-named request to
   `/robots.txt` with Cloudflare's 403 challenge while curl and GPTBot read the real file — HTTP
