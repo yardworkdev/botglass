@@ -765,6 +765,49 @@ test("a Fastly Client Challenge is named, and crawlers served the page are let t
 });
 
 /**
+ * Regression: www.boehringer-ingelheim.com on 31 Dec 2026 answered a plain
+ * browser request and all eight crawlers with HTTP 200 and Imperva's (formerly
+ * Incapsula) 6-word incident page ("Request unsuccessful. Incapsula incident
+ * ID: …" inside an iframe from /_Incapsula_Resource?…). 0.4.15 printed
+ * "ok — server-rendered content, bot allowed" on every row, warned "Only 6
+ * words of text in the raw HTML. Thin pages are hard…" and told the owner to
+ * put the page's main copy in the server response.
+ */
+test("an Imperva block page served to every client is an edge refusal, not server-rendered content", async () => {
+  const report = await auditUrl(`${fixture.base}/imperva-block`, BOTS, options);
+  assert.equal(report.httpStatus, 200);
+  assert.equal(report.baseline.mitigation, "Imperva block");
+  assert.equal(report.baseline.wordCount, 6);
+  assert.equal(report.verdicts.length, 8);
+  for (const verdict of report.verdicts) {
+    assert.equal(verdict.verdict, "error", `${verdict.bot}: ${verdict.reason}`);
+    assert.match(verdict.reason, /Imperva block/);
+    assert.match(verdict.reason, /refused both/);
+  }
+  const text = report.findings.map((f) => f.message).join("\n");
+  assert.match(text, /refused a plain request too \(HTTP 200, Imperva block\)/);
+  assert.doesNotMatch(text, /Thin pages are hard/);
+  assert.doesNotMatch(text, /has no readable text at all/);
+  const advice = report.advice.join(" ");
+  assert.match(advice, /Imperva's block page too \(HTTP 200\)/);
+  assert.doesNotMatch(advice, /put the page's main copy in the server response/);
+  assert.doesNotMatch(advice, /plain request loads the page/);
+});
+
+test("an Imperva block page served only to crawlers is ua-blocked, not cloaked", async () => {
+  const report = await auditUrl(`${fixture.base}/imperva-block-for-crawlers`, one("GPTBot"), options);
+  assert.equal(report.baseline.wordCount > 40, true, "the plain Chrome request gets the article");
+  const verdict = report.verdicts[0];
+  assert.equal(verdict?.verdict, "ua-blocked", verdict?.reason);
+  assert.match(verdict?.reason ?? "", /Imperva block/);
+  assert.match(
+    report.findings.map((f) => f.message).join("\n"),
+    /GPTBot is refused by the server \(HTTP 200\) — Imperva block/,
+  );
+  assert.match(report.advice.join(" "), /met the Imperva block page instead of the content/);
+});
+
+/**
  * Regression: canva.com answered 0.4.15 with a 754 kB Cloudflare 403
  * challenge page; expedia.de with a 429. Both carry fewer than 30 words and a
  * bundle-sized inline script, so the report warned "the raw HTML looks like an

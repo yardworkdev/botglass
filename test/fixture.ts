@@ -218,6 +218,17 @@ const FASTLY_CHALLENGE = `<!DOCTYPE html>
   </body>
 </html>`;
 
+/**
+ * What www.boehringer-ingelheim.com answered every client on 31 Dec 2026:
+ * HTTP 200 and a 1 kB Imperva (formerly Incapsula) incident page — an empty
+ * document whose iframe loads /_Incapsula_Resource?… and whose only text is
+ * "Request unsuccessful. Incapsula incident ID: …" (6 words). 0.4.15 called
+ * all eight rows "ok — server-rendered content, bot allowed", warned "Only 6
+ * words of text in the raw HTML" and told the owner to put the page's main
+ * copy in the server response.
+ */
+const IMPERVA_BLOCK = `<html style="height:100%"><head><META NAME="ROBOTS" CONTENT="NOINDEX, NOFOLLOW"><meta name="format-detection" content="telephone=no"><meta name="viewport" content="initial-scale=1.0"><meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1"><script type="text/javascript" src="/_Incapsula_Resource?SWJIYLWA=719d34d31c8e3a6e6fffd425f7e032f3"></script><script src="/slipperfect-Till-commond-visit-and-at-ple-forrow" async></script><script type="text/javascript">if (sessionStorage) { sessionStorage.setItem('distil_referrer', document.referrer); }</script></head><body style="margin:0px;height:100%"><iframe id="main-iframe" src="/_Incapsula_Resource?SWUDNSAI=31&xinfo=47-72592469-0%202NNN%20RT%281798707896846%2029%29%20q%280%20-1%20-1%20-1%29%20r%280%20-1%29%20B12%284%2c316%2c0%29&incident_id=690000290641100297-380500365502711663&edet=12&cinfo=04000000&rpinfo=0&cts=estdHS6WQ%2fX5GSAoDhmG4B3xkagU5m3jmd20yzIPoVvrf1DEkhSOKgjL9yxHcOyP&cip=152.53.22.10&mth=GET" frameborder=0 width="100%" height="100%" marginheight="0px" marginwidth="0px">Request unsuccessful. Incapsula incident ID: 690000290641100297-380500365502711663</iframe></body></html>`;
+
 /** robots.txt that declares training allowed. */
 const ROBOTS_ALLOW = `User-agent: *
 Allow: /
@@ -502,6 +513,15 @@ export async function startFixture(options: FixtureOptions = {}): Promise<Fixtur
       case "/fastly-challenge":
         if (/Chrome\/|GPTBot|ChatGPT-User|Googlebot/i.test(ua)) return send(200, FASTLY_CHALLENGE);
         return send(200, page("Shop", paragraphs(ARTICLE)));
+      // www.boehringer-ingelheim.com on 31 Dec 2026: Imperva's incident page
+      // answered every client with HTTP 200 and 6 words.
+      case "/imperva-block":
+        return send(200, IMPERVA_BLOCK);
+      // The same page served to every non-browser client while the plain
+      // Chrome request gets the page: a block page can be aimed at crawlers.
+      case "/imperva-block-for-crawlers":
+        if (/Chrome\//.test(ua)) return send(200, page("Server-rendered article", paragraphs(ARTICLE)));
+        return send(200, IMPERVA_BLOCK);
       // canva.com on 29 Dec 2026: a Cloudflare 403 challenge page with a
       // bundle-sized inline script; under 30 words, so it looked like a shell.
       case "/challenge-with-script":

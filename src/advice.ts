@@ -6,7 +6,7 @@
  * act on this list, so it stays short and every line names a change.
  */
 
-import { isChallengeMitigation, isRefusal } from "./fetch.js";
+import { isBlockMitigation, isChallengeMitigation, isRefusal } from "./fetch.js";
 import type { BotVerdict, PageReport, Verdict } from "./types.js";
 
 const THIN_PAGE_WORDS = 50;
@@ -100,6 +100,7 @@ function pageAdvice(page: PageReport, alreadyMentionsJs: boolean, alreadyMention
   if (
     page.baseline.error === null &&
     !isChallengeMitigation(page.baseline.mitigation) &&
+    !isBlockMitigation(page.baseline.mitigation) &&
     page.baseline.htmlBytes !== 0 &&
     page.httpStatus !== null &&
     page.httpStatus >= 200 &&
@@ -172,13 +173,23 @@ export function adviceForPage(page: PageReport): string[] {
     }
     if (answered.length > 0) {
       const status = statusOf.get(answered[0] as string) ?? null;
-      out.push(
-        page.baseline.status !== null && page.baseline.status >= 400
-          ? `The URL itself answers HTTP ${page.baseline.status} to a plain request; fix the page before judging crawler access.`
-          : page.baseline.wordCount === 0 && page.baseline.htmlBytes === 0
-            ? `${collapseBots(answered)} ${answered.length === 1 ? "got" : "were given"} HTTP ${status}, and a plain request got no page either; find out what the edge in front of the origin is refusing before judging crawler access.`
-            : `${collapseBots(answered)} ${answered.length === 1 ? "got" : "were given"} HTTP ${status} while a plain request loads the page; that is an error specific to these crawlers, most likely a rule at the edge rather than in the site.`,
-      );
+      // Imperva's refusal page is served with HTTP 200, so it is not counted
+      // as a refusal by status: the rows are errors and the plain request met
+      // the same block page. Saying "while a plain request loads the page" was
+      // false on www.boehringer-ingelheim.com (31 Dec 2026).
+      if (isBlockMitigation(page.baseline.mitigation)) {
+        out.push(
+          `A plain request met ${page.baseline.mitigation === "Imperva block" ? "Imperva's block page" : page.baseline.mitigation} too (HTTP ${page.baseline.status}); check that edge rule before judging crawler access.`,
+        );
+      } else {
+        out.push(
+          page.baseline.status !== null && page.baseline.status >= 400
+            ? `The URL itself answers HTTP ${page.baseline.status} to a plain request; fix the page before judging crawler access.`
+            : page.baseline.wordCount === 0 && page.baseline.htmlBytes === 0
+              ? `${collapseBots(answered)} ${answered.length === 1 ? "got" : "were given"} HTTP ${status}, and a plain request got no page either; find out what the edge in front of the origin is refusing before judging crawler access.`
+              : `${collapseBots(answered)} ${answered.length === 1 ? "got" : "were given"} HTTP ${status} while a plain request loads the page; that is an error specific to these crawlers, most likely a rule at the edge rather than in the site.`,
+        );
+      }
     }
     if (unreachable.length > 0) {
       // The fetch layer already turned the transport error into a sentence.
@@ -235,7 +246,9 @@ export function adviceForPage(page: PageReport): string[] {
     out.push(
       googleAlone
         ? `Googlebot got HTTP ${Array.from(statuses)[0] ?? "no answer"}${edge ? ` by ${edge}` : ""} while the AI crawlers were served: most CDNs verify Googlebot by address, so the name alone is refused. Check Search Console.`
-        : `${listBots(blocked)} ${blocked.length === 1 ? "was" : "were"} refused${code}${edge ? ` by ${edge}` : ""}; check WAF/CDN bot rules, user-agent filtering and rate limits in front of the origin.`,
+        : edge !== null && isBlockMitigation(edge)
+          ? `${listBots(blocked)} met the ${edge} page instead of the content; check WAF/CDN bot rules, user-agent filtering and rate limits in front of the origin.`
+          : `${listBots(blocked)} ${blocked.length === 1 ? "was" : "were"} refused${code}${edge ? ` by ${edge}` : ""}; check WAF/CDN bot rules, user-agent filtering and rate limits in front of the origin.`,
     );
   }
   const challenged = groups.get("challenged");

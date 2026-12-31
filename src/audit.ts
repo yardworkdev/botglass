@@ -8,7 +8,7 @@
 
 import { BASELINE, BOTS, CONTROL, type BotIdentity } from "./bots.js";
 import { extractPage, looksLikeSpaShell } from "./html.js";
-import { fetchAs, isChallengeMitigation, isCrawlerSpecificRefusal, isRefusal, originOf, sleep } from "./fetch.js";
+import { fetchAs, isBlockMitigation, isChallengeMitigation, isCrawlerSpecificRefusal, isRefusal, originOf, sleep } from "./fetch.js";
 import { isAllowed, parseRobots, pathWithQueryOf, type RobotsGroup } from "./robots.js";
 import { resolveUsage } from "./aipref.js";
 import { jsOnlyReport, similarity } from "./diff.js";
@@ -218,6 +218,32 @@ export function decideVerdict(input: VerdictInput): BotVerdict {
       bot: name,
       verdict: "challenged",
       reason: `${bot.mitigation} (HTTP ${bot.status}, ${words}): a challenge page, not your content — answering it needs JavaScript, and a crawler does not run any`,
+      confidence: "measured",
+    };
+  }
+
+  // A block page served with HTTP 200 is a refusal, not content. Imperva
+  // (formerly Incapsula) answers a request its bot rules refuse with HTTP 200
+  // and a 1 kB incident page whose text reads "Request unsuccessful. Incapsula
+  // incident ID: …". Measured 31 Dec 2026 on www.boehringer-ingelheim.com: a
+  // plain browser request and all eight crawlers got that 6-word page, and
+  // 0.4.15 printed `ok — server-rendered content, bot allowed` on every row
+  // and told the owner to put the page's main copy in the server response.
+  // Two clients behind the same page are an edge refusing both, named like any
+  // other refusal; a crawler alone on the block page was refused the page.
+  if (isBlockMitigation(bot.mitigation)) {
+    if (isBlockMitigation(baseline.mitigation)) {
+      return {
+        bot: name,
+        verdict: "error",
+        reason: `HTTP ${bot.status} to the crawler and HTTP ${baseline.status} to a plain request: the edge in front of the origin refused both (${bot.mitigation})`,
+        confidence: "measured",
+      };
+    }
+    return {
+      bot: name,
+      verdict: "ua-blocked",
+      reason: `HTTP ${bot.status} with the ${bot.mitigation} page for the bot, HTTP ${baseline.status} for a plain request`,
       confidence: "measured",
     };
   }
@@ -534,6 +560,19 @@ export function collectFindings(
                 : "a challenge asks the client to run JavaScript, and a crawler does not run any."
             }`,
     });
+  } else if (isBlockMitigation(baseline.mitigation)) {
+    // Imperva's refusal page arrives as HTTP 200, so it never reaches the
+    // status checks below: without this branch the gate's 6 words were called
+    // "server-rendered content, bot allowed" and a thin page to rewrite.
+    // Measured 31 Dec 2026 on www.boehringer-ingelheim.com.
+    const letThrough = verdicts.filter((v) => v.verdict === "ok").map((v) => v.bot);
+    findings.push({
+      level: "error",
+      message:
+        letThrough.length > 0
+          ? `A plain request met the ${baseline.mitigation} page (HTTP ${baseline.status}, ${baseline.wordCount} words): the edge in front of your origin refused the browser request, and the page that answered is the gate, not the content. ${letThrough.join(", ")} got the page through it.`
+          : `The edge in front of your origin refused a plain request too (HTTP ${baseline.status}, ${baseline.mitigation}). Nothing below is a content verdict until that is answered.`,
+    });
   } else if (baseline.status !== null && baseline.status >= 400) {
     const what = isRefusal(baseline.status)
       ? "The edge in front of your origin refused a plain request too"
@@ -739,7 +778,8 @@ export function collectFindings(
     baseline.status !== null &&
     baseline.status >= 200 &&
     baseline.status < 300 &&
-    !isChallengeMitigation(baseline.mitigation)
+    !isChallengeMitigation(baseline.mitigation) &&
+    !isBlockMitigation(baseline.mitigation)
   ) {
     if (baseline.wordCount === 0 && baseline.htmlBytes !== 0) {
       findings.push({

@@ -144,6 +144,19 @@ export function edgeMitigation(headers: Record<string, string>, body: string): s
   if (/px-captcha|_pxAppId|px-cdn\.net/.test(body)) {
     return "HUMAN challenge";
   }
+  // Imperva (formerly Incapsula) answers a request its bot rules refuse with
+  // HTTP 200 and a 1 kB incident page: an empty document whose iframe loads
+  // /_Incapsula_Resource?… and whose text reads "Request unsuccessful.
+  // Incapsula incident ID: …". Measured 31 Dec 2026 on
+  // www.boehringer-ingelheim.com: a plain browser request and all eight
+  // crawlers got that 6-word page, and 0.4.15 printed `ok — server-rendered
+  // content, bot allowed` on every row, "Only 6 words of text in the raw
+  // HTML" and told the owner to put the page's main copy in the server
+  // response. The resource path together with the incident text is the
+  // incident document itself, not a phrase that can sit inside an article.
+  if (/\/_Incapsula_Resource\?/.test(body) && /Incapsula incident ID/.test(body)) {
+    return "Imperva block";
+  }
   return null;
 }
 
@@ -167,6 +180,17 @@ const CHALLENGE_MITIGATIONS = new Set([
 
 export function isChallengeMitigation(name: string | null): boolean {
   return name !== null && CHALLENGE_MITIGATIONS.has(name);
+}
+
+/**
+ * Products whose refusal is a page served with HTTP 200 instead of an error
+ * status. Imperva's incident page is answered to every client it refuses, so
+ * the status alone cannot tell the gate from the content.
+ */
+const BLOCK_MITIGATIONS = new Set(["Imperva block"]);
+
+export function isBlockMitigation(name: string | null): boolean {
+  return name !== null && BLOCK_MITIGATIONS.has(name);
 }
 
 function isCloudflare(headers: Record<string, string>): boolean {
