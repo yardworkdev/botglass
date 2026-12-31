@@ -288,6 +288,40 @@ test("a one-word Angular shell is js-dependent, not server-rendered content", as
   assert.match(advice, /Googlebot renders JavaScript before indexing/);
 });
 
+test("an <idp-root> application shell is js-dependent, not server-rendered content", async () => {
+  // www.delta.com, 31 Dec 2026: HTTP 200 from S3 with an 8,362-byte Angular
+  // shell whose only text is the 12-word <title>, an empty <idp-root> and
+  // module scripts. 0.4.15 printed "ok — server-rendered content, bot
+  // allowed" on all eight rows.
+  const report = await auditUrl(`${fixture.base}/idp-root-shell`, BOTS, options);
+  assert.equal(report.baseline.wordCount, 12);
+  for (const v of report.verdicts) {
+    assert.equal(v.verdict, "js-dependent", `${v.bot}: ${v.reason}`);
+    assert.doesNotMatch(v.reason, /server-rendered content/);
+    assert.match(v.reason, /application shell \(12 words\)/);
+  }
+  const text = report.findings.map((f) => f.message).join("\n");
+  assert.match(text, /application shell \(12 words of text plus an empty mount node\)/);
+});
+
+test("a one-word page with an empty <main> is an application shell", async () => {
+  // www.orange.fr/portail, 31 Dec 2026: 1,264 bytes whose only text is a
+  // zero-width joiner in the <title>, an empty <main id="sg1-sections"> and
+  // external scripts. 0.4.15 printed "ok — server-rendered content, bot
+  // allowed" on every row and advised putting copy in the server response.
+  const report = await auditUrl(`${fixture.base}/empty-main-shell`, BOTS, options);
+  assert.equal(report.baseline.wordCount, 1);
+  for (const v of report.verdicts) {
+    assert.equal(v.verdict, "js-dependent", `${v.bot}: ${v.reason}`);
+    assert.doesNotMatch(v.reason, /server-rendered content/);
+    assert.match(v.reason, /application shell \(1 words\)/);
+  }
+  const text = report.findings.map((f) => f.message).join("\n");
+  assert.match(text, /application shell \(1 words of text plus an empty mount node\)/);
+  const advice = report.advice.join("\n");
+  assert.match(advice, /7 crawlers do not run JavaScript/);
+});
+
 test("Googlebot js-dependent is not told it does not run JavaScript", async () => {
   // www.dw.com, 30 Dec 2026: robots.txt disallows seven crawlers, Googlebot is
   // allowed and gets the application shell. 0.4.15 printed "JavaScript-only

@@ -138,6 +138,28 @@ test("a HUMAN captcha shell is named even behind another CDN", () => {
   );
 });
 
+test("HUMAN's sensor script on a real page is not a challenge", () => {
+  // www.target.com (31 Dec 2026) and www.walmart.com (27 Dec 2026) embed
+  // HUMAN's sensor on their real home pages: _pxAppId, px-cdn.net, a full nav
+  // and hundreds of words. 0.4.15 named them "HUMAN challenge" and called the
+  // home page "the gate, not the content". The captcha element is the gate.
+  const body =
+    `<title>Target : Expect More. Pay Less.</title>` +
+    `<script>window._pxAppId="PXabc123";</script>` +
+    `<script src="https://client.perimeterx.net/PXabc123/main.min.js"></script>` +
+    `<link rel="preconnect" href="https://captcha.px-cdn.net/">` +
+    `<main><p>${"Weekly Ad Find Stores Categories Deals Pickup delivery search ".repeat(8)}</p></main>`;
+  assert.equal(edgeMitigation({ server: "nginx" }, body), null);
+});
+
+test("a HUMAN block page is named from its denial title with the sensor present", () => {
+  const body =
+    `<title>Access to this page has been denied</title>` +
+    `<script>window._pxAppId="PXabc123";</script>` +
+    `<p>Please verify you are a human.</p>`;
+  assert.equal(edgeMitigation({ server: "nginx" }, body), "HUMAN challenge");
+});
+
 /**
  * www.skyscanner.net, 31 Dec 2026: every client got a 307 to
  * /sttc/px/captcha-v2/index.html?… — HUMAN's hosted captcha, a 1-word React

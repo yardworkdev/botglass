@@ -150,7 +150,18 @@ export function edgeMitigation(headers: Record<string, string>, body: string): s
   }
   // HUMAN (formerly PerimeterX) serves its captcha shell inside the site's page,
   // sometimes behind another CDN, so the body is the only reliable trace.
-  if (/px-captcha|_pxAppId|px-cdn\.net/.test(body)) {
+  // Its sensor script (_pxAppId, px-cdn.net) sits on every page of a site
+  // that uses HUMAN: www.target.com's real 356-word home page (31 Dec 2026)
+  // and www.walmart.com's 248-word home page (27 Dec 2026) both carry it and
+  // were named a HUMAN challenge, with the home page called "the gate, not
+  // the content". The challenge document itself carries the px-captcha
+  // element (bloomberg.com 403, wayfair.com 429) or the denial title next to
+  // the sensor; the sensor alone is not a challenge.
+  if (
+    /px-captcha/.test(body) ||
+    (/(?:_pxAppId|px-cdn\.net)/.test(body) &&
+      /Access to this page has been denied|Pardon Our Interruption/i.test(body))
+  ) {
     return "HUMAN challenge";
   }
   // Imperva (formerly Incapsula) answers a request its bot rules refuse with
