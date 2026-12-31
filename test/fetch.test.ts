@@ -6,6 +6,8 @@ import {
   fetchAs,
   isChallengeMitigation,
   isRefusal,
+  metaRefreshTarget,
+  mitigationOnRedirect,
   toFetchableUrl,
 } from "../src/fetch.js";
 import { startFixture } from "./fixture.js";
@@ -134,6 +136,62 @@ test("a HUMAN captcha shell is named even behind another CDN", () => {
     edgeMitigation({ server: "Varnish" }, `<div id="px-captcha"></div>`),
     "HUMAN challenge",
   );
+});
+
+/**
+ * www.skyscanner.net, 31 Dec 2026: every client got a 307 to
+ * /sttc/px/captcha-v2/index.html?… — HUMAN's hosted captcha, a 1-word React
+ * shell whose body carries no product name. The redirect path is the evidence.
+ */
+test("a redirect to HUMAN's hosted captcha is named from the path", () => {
+  assert.equal(
+    mitigationOnRedirect([
+      "https://www.skyscanner.net/sttc/px/captcha-v2/index.html?url=Lz8%3D&uuid=x",
+    ]),
+    "HUMAN challenge",
+  );
+  assert.equal(mitigationOnRedirect(["https://example.com/px/captcha/index.html"]), "HUMAN challenge");
+  assert.equal(mitigationOnRedirect(["https://example.com/login"]), null);
+  assert.equal(mitigationOnRedirect([]), null);
+});
+
+/**
+ * www.europarl.europa.eu, 31 Dec 2026: a plain request to / got HTTP 200 and a
+ * 59-byte `<meta http-equiv="refresh" content="0; url=/portal/en" />` stub.
+ * Browsers follow that; Akamai Bot Manager's bm-verify gate also uses a meta
+ * refresh (5 s) and must not be followed as one.
+ */
+test("only an instant meta refresh with a URL is a redirect", () => {
+  const base = "https://www.europarl.europa.eu/";
+  assert.equal(
+    metaRefreshTarget(`<meta http-equiv="refresh" content="0; url=/portal/en" />`, base),
+    "https://www.europarl.europa.eu/portal/en",
+  );
+  assert.equal(
+    metaRefreshTarget(`<meta http-equiv="refresh" content="0;URL='/portal/en'">`, base),
+    "https://www.europarl.europa.eu/portal/en",
+  );
+  assert.equal(metaRefreshTarget(`<meta http-equiv="refresh" content="5; url=/de/?bm-verify=x">`, base), null);
+  assert.equal(metaRefreshTarget(`<meta http-equiv="refresh" content="360">`, base), null);
+  assert.equal(metaRefreshTarget(`<meta http-equiv="refresh" content="0; url=javascript:alert(1)">`, base), null);
+});
+
+test("fetchAs follows an instant meta refresh stub and names a captcha redirect", async () => {
+  const fixture = await startFixture();
+  try {
+    const stub = await fetchAs(`${fixture.base}/meta-refresh`, "GPTBot/1.2", { timeoutMs: 5000 });
+    assert.equal(stub.status, 200);
+    assert.match(stub.finalUrl ?? "", /\/ssr$/);
+    assert.equal(stub.mitigation, null);
+    assert.match(stub.body, /Server-rendered article/);
+
+    const gate = await fetchAs(`${fixture.base}/human-redirect`, "GPTBot/1.2", { timeoutMs: 5000 });
+    assert.equal(gate.status, 200);
+    assert.equal(gate.mitigation, "HUMAN challenge");
+    assert.equal(gate.redirects.length, 1);
+  } finally {
+    await fixture.close();
+  }
 });
 
 test("a DataDome interstitial is named", () => {

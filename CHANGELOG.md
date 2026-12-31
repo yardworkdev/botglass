@@ -2,6 +2,26 @@
 
 ## Unreleased
 
+- **Two more shapes a 31 December sweep of 30 fresh live sites read as an application shell when the
+  page was a gate.**
+  www.skyscanner.net answered every client with HTTP 307 to
+  `/sttc/px/captcha-v2/index.html?url=…` — HUMAN's (formerly PerimeterX) hosted captcha, a 708-byte,
+  1-word React shell served from S3 — and 0.4.15 printed `js-dependent`,
+  *"the raw HTML is an application shell (1 words); repeat with --render"* and *"Only 1 words of text
+  in the HTML: put the page's main copy in the server response, not behind a script."* on seven rows.
+  The landing body carries no product marker; the redirect path does, so `edgeMitigation` now names
+  `HUMAN challenge` from a `/px/captcha-v2/` redirect target when the page it lands on has under 50
+  words, and the rows read `challenged`.
+  www.europarl.europa.eu answered a plain browser request to `/` with HTTP 200 and a 59-byte
+  `<meta http-equiv="refresh" content="0; url=/portal/en" />` stub while every crawler got HTTP 403
+  from CloudFront; 0.4.15 audited the stub as the page — 0 words, *"The raw HTML has no readable text
+  at all. Either the page is a JavaScript shell or it is not HTML."* and *"Only 0 words of text in the
+  HTML: put the page's main copy in the server response, not behind a script."* — though a browser
+  follows the refresh to the 1,176-word page. An instant (0-second) meta refresh carrying a URL is
+  now followed in the same redirect chain for every client; a delayed refresh is not (Akamai Bot
+  Manager's bm-verify gate sets 5 seconds and is named first). On europarl the baseline is the
+  landing page (1,176 words) and the finding is the eight crawlers refused HTTP 403. 275 tests; the
+  three new end-to-end tests fail on de46f7d and pass here.
 - **An Imperva block page served with HTTP 200 is a refusal, not server-rendered content.** A
   31 December sweep of 30 fresh live sites found www.boehringer-ingelheim.com answering a plain
   browser request and all eight crawlers with HTTP 200 and a 1 kB Imperva (formerly Incapsula)
