@@ -121,9 +121,12 @@ export interface ShellCheck {
 // such a page: 4,734 bytes of HTML whose only text is the <title> "Ryanair",
 // an empty <hp-app-root> and module scripts. Not matching the custom element
 // made it fall through to "ok — server-rendered content, bot allowed" on every
-// row (30 Dec 2026).
+// row (30 Dec 2026). www.delta.com (31 Dec 2026) is the same shape with an
+// <idp-root>, and www.orange.fr/portail a 1-word shell whose only body
+// elements are an empty <header>, an empty <main id="sg1-sections"> and a
+// <template>; both were called server-rendered content too.
 const ROOT_MARKER =
-  /<div[^>]+id=["'](root|app|__next|__nuxt|react-root|svelte)["'][^>]*>|<(?:[a-z][a-z0-9]*-)?app-root\b[^>]*>/i;
+  /<div[^>]+id=["'](root|app|__next|__nuxt|react-root|svelte)["'][^>]*>|<(?:[a-z][a-z0-9]*-)+root\b[^>]*>|<main\b[^>]*>\s*<\/main>/i;
 
 /**
  * A guess, clearly labelled as one: a body with almost no text plus an empty

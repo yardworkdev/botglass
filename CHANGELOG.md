@@ -2,6 +2,24 @@
 
 ## Unreleased
 
+- **A HUMAN sensor script on a real page was read as a HUMAN challenge, and two more application
+  shells as server-rendered content.** A 31 December sweep of 30 fresh live sites found
+  www.target.com answering a plain browser request with its real 356-word home page (title "Target :
+  Expect More. Pay Less.", the full nav) — and 0.4.15 printed *"A plain request met HUMAN challenge
+  (HTTP 200, 356 words): this is a rule at the edge, and the page that answered the browser request
+  is the gate, not the content."* The only HUMAN evidence was `window._pxAppId`, HUMAN's sensor
+  script, which sits on every page of a site that uses HUMAN (www.walmart.com's real 248-word home
+  page carries it too, and was mislabelled on 27 December). The challenge document itself carries
+  the `px-captcha` element (bloomberg.com's 403, wayfair.com's 429) or the denial title
+  "Access to this page has been denied" / "Pardon Our Interruption" next to the sensor; the sensor
+  alone is no longer a challenge. www.delta.com answered HTTP 200 from S3 with an 8,362-byte Angular
+  shell whose only text is its 12-word `<title>`, an empty `<idp-root>` and module scripts;
+  www.orange.fr/portail answered HTTP 200 with a 1,264-byte page whose only text is a zero-width
+  joiner, an empty `<main id="sg1-sections">` and external scripts. 0.4.15 printed `ok —
+  server-rendered content, bot allowed` on all eight rows of both. The shell marker now also matches
+  custom-element roots ending in `-root` (`<idp-root>`, not just `<app-root>`/`<hp-app-root>`) and an
+  empty `<main>`. 279 tests; the three new regression tests fail on 77c43c0 and pass here; the live
+  re-sweep of the 30 sites changes only target, delta and orange.
 - **Two more shapes a 31 December sweep of 30 fresh live sites read as an application shell when the
   page was a gate.**
   www.skyscanner.net answered every client with HTTP 307 to

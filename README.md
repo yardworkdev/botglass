@@ -154,10 +154,10 @@ The exit code stays 0 until you ask for a gate with `--fail-on` or `--max-js-onl
 | verdict | meaning | how it is decided |
 | --- | --- | --- |
 | `ok` | the crawler gets the page | 2xx, robots allows it, text matches a browser |
-| `js-dependent` | content arrives only after JavaScript | measured with `--render` (raw text under half of the rendered text, rendered page at least 50 words), otherwise a labelled heuristic (near-empty body plus an app mount node) |
+| `js-dependent` | content arrives only after JavaScript | measured with `--render` (raw text under half of the rendered text, rendered page at least 50 words), otherwise a labelled heuristic (near-empty body plus an app mount node: `<div id="root">` and friends, a custom element ending in `-root` such as `<app-root>` or `<idp-root>`, or an empty `<main>`) |
 | `ua-generic` | the page is stripped for every client that is not a browser, so this crawler is not being singled out | a plain `curl` request receives the same short page (same text, or word counts within a few words of each other) while a browser gets materially more — the rule in front of the site is about clients, not about this crawler |
 | `cloaked` | the crawler gets different or far less text than a browser, and not because it is a bot | 5-word-shingle Jaccard similarity below 0.5 with at least 30 words on both sides, or a browser page of 100+ words while the crawler gets under a fifth — and the short page is *not* the one a plain `curl` request gets |
-| `challenged` | the edge answered a challenge page, not the content | a recognised challenge product signed the response and the text inside it is the interstitial itself — under 50 words for a CDN or WAF (AWS WAF answers `202` with `x-amzn-waf-action: challenge`, or `202` whose script-only body calls `AwsWafIntegration`; Cloudflare, Vercel, DataDome, HUMAN), ToadMash's device check (`<title>Verifying Device</title>` plus a script from `toadmash.net`, 14 words), Fastly's client challenge (`<title>Client Challenge</title>` plus an asset path under `/_fs-ch-<id>/`, 37 words), a redirect to HUMAN's hosted captcha (`/px/captcha-v2/…`, a 1-word shell), Akamai Bot Manager's bm-verify interstitial (a `bm-verify=` token plus `/_sec/verify?provider=interstitial` or `triggerInterstitialChallenge()`, 0 words), or Anubis's own proof-of-work page (`<script id="anubis_challenge">`, 65–186 words) — the request never reached the origin, and answering a challenge is something no crawler does |
+| `challenged` | the edge answered a challenge page, not the content | a recognised challenge product signed the response and the text inside it is the interstitial itself — under 50 words for a CDN or WAF (AWS WAF answers `202` with `x-amzn-waf-action: challenge`, or `202` whose script-only body calls `AwsWafIntegration`; Cloudflare, Vercel, DataDome, HUMAN from its `px-captcha` element or its denial title next to the sensor script), ToadMash's device check (`<title>Verifying Device</title>` plus a script from `toadmash.net`, 14 words), Fastly's client challenge (`<title>Client Challenge</title>` plus an asset path under `/_fs-ch-<id>/`, 37 words), a redirect to HUMAN's hosted captcha (`/px/captcha-v2/…`, a 1-word shell), Akamai Bot Manager's bm-verify interstitial (a `bm-verify=` token plus `/_sec/verify?provider=interstitial` or `triggerInterstitialChallenge()`, 0 words), or Anubis's own proof-of-work page (`<script id="anubis_challenge">`, 65–186 words) — the request never reached the origin, and answering a challenge is something no crawler does |
 | `robots-blocked` | robots.txt forbids this crawler here | RFC 9309 matching: longest path wins, `Allow` wins ties, `*` groups respected |
 | `ua-blocked` | the server refuses the crawler | any 4xx for the bot while a plain request gets 2xx — the standard refusal codes (401/403/406/429/451) on their own, and any other 4xx (spiegel.de's 471, x.com's 402) when only the crawler gets it — or Imperva's block page served with HTTP 200 to the bot while a plain request gets the page |
 | `error` | nothing useful to say about the content | no answer at all, a 5xx, or the same failure for a plain request too — including an edge that refuses both, named when its signature is recognised, and a block page such as Imperva's served with HTTP 200 to both |
@@ -359,6 +359,17 @@ it after comparing, so the next run measures against the newest state.
   answered every client with a 307 to `/sttc/px/captcha-v2/index.html?…`, a 708-byte, 1-word React
   shell served from S3 (31 December 2026). The landing body names no product; the redirect path does,
   so the rows read `challenged` and the challenge advice names HUMAN.
+  HUMAN's sensor script (`_pxAppId`, `px-cdn.net`) is not itself a challenge: it sits on every page
+  of a site that uses HUMAN, including www.target.com's real 356-word home page and www.walmart.com's
+  248-word home page (31 and 27 December 2026), which 0.4.15 named a HUMAN challenge. The challenge
+  document carries the `px-captcha` element (bloomberg.com's 403, wayfair.com's 429) or its denial
+  title next to the sensor.
+- **Two more application-shell shapes are not "server-rendered content".** www.delta.com answered
+  HTTP 200 with an 8,362-byte Angular shell whose only text is its 12-word `<title>` and an empty
+  `<idp-root>` (31 December 2026); www.orange.fr/portail answered with a 1,264-byte, 1-word shell
+  whose only body elements are an empty `<header>`, an empty `<main id="sg1-sections">` and a
+  `<template>`. The shell heuristic now matches any custom element ending in `-root` and an empty
+  `<main>`; 0.4.15 called both "ok — server-rendered content, bot allowed".
 - **An instant meta refresh is followed like a redirect.** www.europarl.europa.eu answered a plain
   request to `/` with HTTP 200 and a 59-byte `<meta http-equiv="refresh" content="0; url=/portal/en" />`
   stub while every crawler got HTTP 403 from CloudFront (31 December 2026): the stub is 0 words, and

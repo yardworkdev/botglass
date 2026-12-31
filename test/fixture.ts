@@ -89,6 +89,26 @@ const ANGULAR_SHELL = `<!doctype html><html lang="en"><head><meta charset="utf-8
 <body><hp-app-root></hp-app-root>
 <script src="/homepage_dist/desktop/main.js" type="module"></script></body></html>`;
 
+/**
+ * What www.delta.com answered on 31 Dec 2026: HTTP 200 from S3 with an 8,362
+ * byte Angular shell whose root is the custom element <idp-root> (12 words of
+ * text, the <title> alone) and module scripts. 0.4.15 printed "ok —
+ * server-rendered content, bot allowed" on all eight rows.
+ */
+const IDP_ROOT_SHELL = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Delta Air Lines | Flights &amp; Plane Tickets + Hotels &amp; Cars</title></head>
+<body><idp-root></idp-root>
+<script src="/homepage/mach-core/browser/main.js" type="module"></script></body></html>`;
+
+/**
+ * What www.orange.fr/portail answered on 31 Dec 2026: HTTP 200, 1,264 bytes
+ * whose only text is a zero-width joiner in the <title>, an empty <header>,
+ * an empty <main id="sg1-sections"> and external scripts. 0.4.15 printed
+ * "ok — server-rendered content, bot allowed" on every row.
+ */
+const EMPTY_MAIN_SHELL = `<!doctype html><html lang="fr"><head><title>&#8205;</title></head>
+<body><header id="o-header"><div class="ribbon-tmp"></div></header><main id="sg1-sections"></main><template id="prefooterSeoTmp"></template>
+<script src="/sg1/sg1_accueils.js"></script></body></html>`;
+
 /** robots.txt that blocks every crawler except Googlebot (www.dw.com, 30 Dec 2026). */
 const ROBOTS_GOOGLEBOT_ONLY = `User-agent: *
 Disallow: /
@@ -366,6 +386,13 @@ export async function startFixture(options: FixtureOptions = {}): Promise<Fixtur
       // whose root is a custom element, not <div id="root">.
       case "/angular-shell":
         return send(200, ANGULAR_SHELL);
+      // www.delta.com on 31 Dec 2026: an <idp-root> Angular shell, 12 words.
+      case "/idp-root-shell":
+        return send(200, IDP_ROOT_SHELL);
+      // www.orange.fr/portail on 31 Dec 2026: a 1-word shell with an empty
+      // <main id="sg1-sections"> and external scripts.
+      case "/empty-main-shell":
+        return send(200, EMPTY_MAIN_SHELL);
       // What www.instagram.com answered on 27 Dec 2026: a browser user agent
       // gets the 1-word application shell, every crawler gets a server-rendered
       // login page. The crawler is not waiting for JavaScript — it got a
