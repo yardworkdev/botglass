@@ -158,6 +158,35 @@ test("a refusal served to crawler and browser alike is called bot management", (
   assert.doesNotMatch(advice.join(" "), /TLS/);
 });
 
+test("an Imperva block page served to everyone is advice about the edge, not the page's copy", () => {
+  // www.boehringer-ingelheim.com, 31 Dec 2026: HTTP 200 from the edge with a
+  // 6-word incident page; the crawler rows are errors, and advice must not
+  // say the plain request loads the page or that the copy is server-side.
+  const page = makePage({
+    verdicts: [["GPTBot", "error"], ["ClaudeBot", "error"]],
+    botWords: { GPTBot: 6, ClaudeBot: 6 },
+    baselineWords: 6,
+    baselineMitigation: "Imperva block",
+    mitigations: { GPTBot: "Imperva block", ClaudeBot: "Imperva block" },
+  });
+  const advice = adviceForPage(page);
+  assert.equal(advice.length, 1);
+  assert.match(advice[0] as string, /Imperva's block page too \(HTTP 200\)/);
+  assert.doesNotMatch(advice[0] as string, /plain request loads the page/);
+  assert.doesNotMatch(advice.join(" "), /put the page's main copy in the server response/);
+});
+
+test("an Imperva block page served only to a crawler names the product and the edge", () => {
+  const page = makePage({
+    verdicts: [["GPTBot", "ua-blocked"]],
+    botWords: { GPTBot: 6 },
+    mitigations: { GPTBot: "Imperva block" },
+  });
+  const advice = adviceForPage(page);
+  assert.match(advice[0] as string, /met the Imperva block page instead of the content/);
+  assert.match(advice[0] as string, /bot rules/);
+});
+
 test("a 429 that names a blocker is bot protection, not rate limiting", () => {
   const page = makePage({
     verdicts: [["GPTBot", "error"], ["ClaudeBot", "error"]],

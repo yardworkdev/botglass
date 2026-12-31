@@ -159,8 +159,8 @@ The exit code stays 0 until you ask for a gate with `--fail-on` or `--max-js-onl
 | `cloaked` | the crawler gets different or far less text than a browser, and not because it is a bot | 5-word-shingle Jaccard similarity below 0.5 with at least 30 words on both sides, or a browser page of 100+ words while the crawler gets under a fifth — and the short page is *not* the one a plain `curl` request gets |
 | `challenged` | the edge answered a challenge page, not the content | a recognised challenge product signed the response and the text inside it is the interstitial itself — under 50 words for a CDN or WAF (AWS WAF answers `202` with `x-amzn-waf-action: challenge`, or `202` whose script-only body calls `AwsWafIntegration`; Cloudflare, Vercel, DataDome, HUMAN), ToadMash's device check (`<title>Verifying Device</title>` plus a script from `toadmash.net`, 14 words), Fastly's client challenge (`<title>Client Challenge</title>` plus an asset path under `/_fs-ch-<id>/`, 37 words), Akamai Bot Manager's bm-verify interstitial (a `bm-verify=` token plus `/_sec/verify?provider=interstitial` or `triggerInterstitialChallenge()`, 0 words), or Anubis's own proof-of-work page (`<script id="anubis_challenge">`, 65–186 words) — the request never reached the origin, and answering a challenge is something no crawler does |
 | `robots-blocked` | robots.txt forbids this crawler here | RFC 9309 matching: longest path wins, `Allow` wins ties, `*` groups respected |
-| `ua-blocked` | the server refuses the crawler | any 4xx for the bot while a plain request gets 2xx — the standard refusal codes (401/403/406/429/451) on their own, and any other 4xx (spiegel.de's 471, x.com's 402) when only the crawler gets it |
-| `error` | nothing useful to say about the content | no answer at all, a 5xx, or the same failure for a plain request too — including an edge that refuses both, named when its signature is recognised |
+| `ua-blocked` | the server refuses the crawler | any 4xx for the bot while a plain request gets 2xx — the standard refusal codes (401/403/406/429/451) on their own, and any other 4xx (spiegel.de's 471, x.com's 402) when only the crawler gets it — or Imperva's block page served with HTTP 200 to the bot while a plain request gets the page |
+| `error` | nothing useful to say about the content | no answer at all, a 5xx, or the same failure for a plain request too — including an edge that refuses both, named when its signature is recognised, and a block page such as Imperva's served with HTTP 200 to both |
 
 Every verdict carries the numbers that produced it, and the JSON and HTML reports keep
 `confidence: "measured"` or `"heuristic"` so a heuristic is never mistaken for a fact.
@@ -355,6 +355,13 @@ it after comparing, so the next run measures against the newest state.
   29 December 2026), while its crawler requests got Akamai's 403 denial page. The application-shell
   heuristic is only applied to a 2xx
   page: a challenge or error body is the edge's markup, not the site's app shell.
+- **A block page served with HTTP 200 is a refusal, not content.** Imperva (formerly Incapsula)
+  answers a request its bot rules refuse with `200` and a 1 kB incident page — an empty document
+  whose iframe loads `/_Incapsula_Resource?…` and whose only text is "Request unsuccessful.
+  Incapsula incident ID: …" (6 words). It is named `Imperva block`: the rows read `error` with the
+  edge named when a plain request met the same page (www.boehringer-ingelheim.com, 31 December
+  2026), and `ua-blocked` when only the crawler did; its words are never reported as a thin page
+  to rewrite.
 - **One fetch is a snapshot.** CDNs, A/B tests and bot management change answers; amazon.de gave four
   different answers to ten identical requests in one minute on 9 Dec 2026. When the first request meets
   a challenge the audit asks once more and reports it if the answer changed — the report prints the

@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+- **An Imperva block page served with HTTP 200 is a refusal, not server-rendered content.** A
+  31 December sweep of 30 fresh live sites found www.boehringer-ingelheim.com answering a plain
+  browser request and all eight crawlers with HTTP 200 and a 1 kB Imperva (formerly Incapsula)
+  incident page — an empty document whose iframe loads `/_Incapsula_Resource?…` and whose only
+  text is "Request unsuccessful. Incapsula incident ID: …" (6 words). 0.4.15 printed `ok —
+  server-rendered content, bot allowed` on all eight rows, *"Only 6 words of text in the raw
+  HTML. Thin pages are hard for any crawler to make sense of."* and told the owner to put the
+  page's main copy in the server response. The incident document is now named `Imperva block`
+  from the resource path plus the incident text; when a plain request met the same block page
+  the rows read `error` naming the edge and the finding says the edge refused a plain request
+  too, and when only the crawler met it the row reads `ua-blocked`. The gate's words are no
+  longer reported as a thin page or given copy advice. 269 tests; the four new regression tests
+  fail on d9a926f and pass here.
 - **A one-word Angular shell is not "server-rendered content", and the Googlebot row no
   longer contradicts itself.** A 30 December sweep of 30 fresh live sites found
   www.ryanair.com answering HTTP 200 at /de/de with 4,734 bytes of HTML whose only readable
