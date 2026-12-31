@@ -1081,3 +1081,63 @@ test("a robots.txt refused to every client still reports the file unreadable", a
     await fx.close();
   }
 });
+
+/**
+ * 31 Dec 2026, www.skyscanner.net: every client got a 307 to
+ * /sttc/px/captcha-v2/index.html?… — HUMAN's (formerly PerimeterX) hosted
+ * captcha app, a 1-word React shell served from S3. 0.4.15 reported "the raw
+ * HTML is an application shell (1 words); repeat with --render", told the
+ * owner to add --render and to server-render the page text, and called the
+ * seven crawler rows js-dependent — the shell is the gate, not the site.
+ */
+test("a redirect to HUMAN's hosted captcha is a challenge, not an application shell", async () => {
+  const report = await auditUrl(`${fixture.base}/human-redirect`, BOTS, options);
+  assert.equal(report.baseline.mitigation, "HUMAN challenge");
+  assert.equal(report.baseline.wordCount, 1);
+  assert.equal(report.verdicts.length, 8);
+  for (const verdict of report.verdicts) {
+    assert.equal(verdict.verdict, "challenged", `${verdict.bot}: ${verdict.reason}`);
+    assert.match(verdict.reason, /HUMAN challenge/);
+  }
+  const text = report.findings.map((f) => f.message).join("\n");
+  assert.match(text, /A plain request met HUMAN challenge too \(HTTP 200, 1 words\)/);
+  assert.doesNotMatch(text, /application shell/);
+  assert.doesNotMatch(text, /Thin pages are hard/);
+  const advice = report.advice.join(" ");
+  assert.match(advice, /8 crawlers met HUMAN challenge instead of the page/);
+  assert.doesNotMatch(advice, /server-render/);
+  assert.doesNotMatch(advice, /put the page's main copy in the server response/);
+});
+
+/**
+ * 31 Dec 2026, www.europarl.europa.eu: a plain browser request got HTTP 200
+ * and a 59-byte `<meta http-equiv="refresh" content="0; url=/portal/en" />`
+ * stub while every crawler got HTTP 403 from CloudFront. 0.4.15 audited the
+ * stub as the page: 0 words, "The raw HTML has no readable text at all. Either
+ * the page is a JavaScript shell or it is not HTML." and "Only 0 words of text
+ * in the HTML: put the page's main copy in the server response".
+ */
+test("an instant meta-refresh stub is followed, not reported as an empty page", async () => {
+  const report = await auditUrl(`${fixture.base}/meta-refresh-blocked`, BOTS, options);
+  assert.equal(report.httpStatus, 200);
+  assert.equal(report.baseline.wordCount > 100, true, "the landing page is what a browser sees");
+  assert.match(report.baseline.finalUrl ?? "", /\/ssr$/);
+  assert.equal(report.verdicts.length, 8);
+  for (const verdict of report.verdicts) {
+    assert.equal(verdict.verdict, "ua-blocked", `${verdict.bot}: ${verdict.reason}`);
+  }
+  const text = report.findings.map((f) => f.message).join("\n");
+  assert.match(text, /are refused by the server \(HTTP 403\) while a plain request gets the page/);
+  assert.doesNotMatch(text, /has no readable text at all/);
+  assert.doesNotMatch(text, /Only 0 words of text in the HTML/);
+  const advice = report.advice.join(" ");
+  assert.match(advice, /8 crawlers were refused with HTTP 403/);
+  assert.doesNotMatch(advice, /put the page's main copy in the server response/);
+});
+
+test("an instant meta-refresh stub is followed for crawlers too", async () => {
+  const report = await auditUrl(`${fixture.base}/meta-refresh`, one("GPTBot"), options);
+  assert.equal(report.baseline.wordCount > 100, true);
+  assert.match(report.baseline.finalUrl ?? "", /\/ssr$/);
+  assert.equal(report.verdicts[0]?.verdict, "ok", report.verdicts[0]?.reason);
+});

@@ -229,6 +229,21 @@ const FASTLY_CHALLENGE = `<!DOCTYPE html>
  */
 const IMPERVA_BLOCK = `<html style="height:100%"><head><META NAME="ROBOTS" CONTENT="NOINDEX, NOFOLLOW"><meta name="format-detection" content="telephone=no"><meta name="viewport" content="initial-scale=1.0"><meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1"><script type="text/javascript" src="/_Incapsula_Resource?SWJIYLWA=719d34d31c8e3a6e6fffd425f7e032f3"></script><script src="/slipperfect-Till-commond-visit-and-at-ple-forrow" async></script><script type="text/javascript">if (sessionStorage) { sessionStorage.setItem('distil_referrer', document.referrer); }</script></head><body style="margin:0px;height:100%"><iframe id="main-iframe" src="/_Incapsula_Resource?SWUDNSAI=31&xinfo=47-72592469-0%202NNN%20RT%281798707896846%2029%29%20q%280%20-1%20-1%20-1%29%20r%280%20-1%29%20B12%284%2c316%2c0%29&incident_id=690000290641100297-380500365502711663&edet=12&cinfo=04000000&rpinfo=0&cts=estdHS6WQ%2fX5GSAoDhmG4B3xkagU5m3jmd20yzIPoVvrf1DEkhSOKgjL9yxHcOyP&cip=152.53.22.10&mth=GET" frameborder=0 width="100%" height="100%" marginheight="0px" marginwidth="0px">Request unsuccessful. Incapsula incident ID: 690000290641100297-380500365502711663</iframe></body></html>`;
 
+/**
+ * What www.skyscanner.net sent every client on 31 Dec 2026 after a 307 to
+ * /sttc/px/captcha-v2/index.html?… : HUMAN's (formerly PerimeterX) hosted
+ * captcha app, a 708-byte React shell with a single title word. No product
+ * name is in the body; the redirect path is the only evidence.
+ */
+const HUMAN_CAPTCHA_SHELL = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="x-ua-compatible" content="ie=edge"><meta name="viewport" content="width=device-width,initial-scale=1,shrink-to-fit=no"><title>Skyscanner</title><link rel="icon" href="/favicon.ico"><script type="text/javascript">window.__pageLoadedTime=Date.now()</script><script defer="defer" src="./static/js/main.8866143b.js"></script></head><body><noscript>You need to enable JavaScript to run this app.</noscript><div id="root"></div></body></html>`;
+
+/**
+ * What www.europarl.europa.eu answered a plain browser request with on
+ * 31 Dec 2026: HTTP 200 and a 59-byte instant meta-refresh stub to
+ * /portal/en. Every crawler got HTTP 403 from CloudFront.
+ */
+const META_REFRESH_STUB = `<meta http-equiv="refresh" content="0; url=/ssr" />`;
+
 /** robots.txt that declares training allowed. */
 const ROBOTS_ALLOW = `User-agent: *
 Allow: /
@@ -522,6 +537,22 @@ export async function startFixture(options: FixtureOptions = {}): Promise<Fixtur
       case "/imperva-block-for-crawlers":
         if (/Chrome\//.test(ua)) return send(200, page("Server-rendered article", paragraphs(ARTICLE)));
         return send(200, IMPERVA_BLOCK);
+      // www.skyscanner.net on 31 Dec 2026: every client got a 307 to HUMAN's
+      // (formerly PerimeterX) hosted captcha, a 1-word application shell.
+      case "/human-redirect":
+        res.writeHead(307, { location: "/sttc/px/captcha-v2/index.html?url=Lz8%3D" });
+        return res.end();
+      case "/sttc/px/captcha-v2/index.html":
+        return send(200, HUMAN_CAPTCHA_SHELL);
+      // www.europarl.europa.eu on 31 Dec 2026: the plain browser request got
+      // HTTP 200 and a 59-byte instant meta-refresh stub to /portal/en, while
+      // every crawler got HTTP 403 from CloudFront.
+      case "/meta-refresh-blocked":
+        if (/Chrome\//.test(ua)) return send(200, META_REFRESH_STUB);
+        return send(403, page("403 Forbidden", "<p>You don't have permission to access this page on this server.</p>"));
+      // A site that answers every client with an instant meta-refresh stub.
+      case "/meta-refresh":
+        return send(200, META_REFRESH_STUB);
       // canva.com on 29 Dec 2026: a Cloudflare 403 challenge page with a
       // bundle-sized inline script; under 30 words, so it looked like a shell.
       case "/challenge-with-script":

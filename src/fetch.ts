@@ -6,7 +6,16 @@
  * and `fetch`'s automatic follow hides that.
  */
 
+import { extractPage } from "./html.js";
+
 const REDIRECT_CODES = new Set([301, 302, 303, 307, 308]);
+
+/**
+ * Word ceiling for a page whose body is a bot gate rather than content. A
+ * hosted captcha app is a one-word shell, so the redirect target alone has to
+ * be trusted only while the page it lands on carries no article.
+ */
+const GATE_PAGE_WORDS = 50;
 
 /**
  * Statuses that mean "this client is not welcome here" rather than "this page is
@@ -161,6 +170,71 @@ export function edgeMitigation(headers: Record<string, string>, body: string): s
 }
 
 /**
+ * A bot gate can be the redirect target itself. www.skyscanner.net answered
+ * every client on 31 Dec 2026 with HTTP 307 to
+ * `/sttc/px/captcha-v2/index.html?url=…` — HUMAN's (formerly PerimeterX) hosted
+ * captcha, a 708-byte, 1-word application shell served from S3 — and 0.4.15
+ * read that shell as the page: `js-dependent`, "The raw HTML looks like an
+ * application shell … Add --render" and "put the page's main copy in the
+ * server response". The landing body carries no product marker, the redirect
+ * path does. Only the captcha path is evidence; an ordinary redirect names
+ * nothing.
+ */
+export function mitigationOnRedirect(redirects: string[]): string | null {
+  for (const target of redirects) {
+    let pathname: string;
+    try {
+      pathname = new URL(target).pathname;
+    } catch {
+      continue;
+    }
+    if (/\/px\/captcha(?:-v\d+)?\//i.test(pathname)) return "HUMAN challenge";
+  }
+  return null;
+}
+
+/**
+ * The target of an instant `<meta http-equiv="refresh" content="0; url=…">`
+ * landing page, or null. Browsers follow it as if it were a redirect:
+ * www.europarl.europa.eu answered a plain request on 31 Dec 2026 with HTTP 200
+ * and a 59-byte `<meta http-equiv="refresh" content="0; url=/portal/en" />`
+ * stub, and 0.4.15 audited the stub as the page — 0 words, "The raw HTML has
+ * no readable text at all. Either the page is a JavaScript shell or it is not
+ * HTML", and "put the page's main copy in the server response" — while every
+ * crawler got HTTP 403 from CloudFront. Only a 0-second refresh with a URL is
+ * followed: a delayed refresh is a page that stays visible, and Akamai Bot
+ * Manager's bm-verify gate also uses a meta refresh (5 s) and is named first.
+ */
+export function metaRefreshTarget(html: string, baseUrl: string): string | null {
+  const head = html.slice(0, 4096);
+  const metaRe = /<meta\b[^>]*>/gi;
+  let tag: RegExpExecArray | null;
+  while ((tag = metaRe.exec(head)) !== null) {
+    const text = tag[0];
+    if (!/http-equiv\s*=\s*["']?refresh["']?/i.test(text)) continue;
+    const content = /content\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/i.exec(text);
+    const value = (content?.[1] ?? content?.[2] ?? content?.[3] ?? "").trim();
+    const parsed = /^(\d+(?:\.\d+)?)\s*(?:;\s*url\s*=\s*(.+))?$/i.exec(value);
+    if (parsed === null || Number(parsed[1]) !== 0) continue;
+    let target = (parsed[2] ?? "").trim();
+    if (
+      (target.startsWith("'") && target.endsWith("'")) ||
+      (target.startsWith('"') && target.endsWith('"'))
+    ) {
+      target = target.slice(1, -1).trim();
+    }
+    if (target.length === 0) continue;
+    try {
+      const next = new URL(target, baseUrl);
+      if (next.protocol === "http:" || next.protocol === "https:") return next.toString();
+    } catch {
+      continue;
+    }
+  }
+  return null;
+}
+
+/**
  * Products whose answer means "prove that you are a browser" rather than "go
  * away". The difference decides the advice: a challenge is a rule at the edge
  * about JavaScript-capable clients, a denial is the site refusing the client.
@@ -285,6 +359,21 @@ export async function fetchAs(
       const truncated = buffer.byteLength > maxBodyBytes;
       const slice = truncated ? buffer.slice(0, maxBodyBytes) : buffer;
       const body = new TextDecoder("utf-8", { fatal: false }).decode(slice);
+      const edge = describeEdge(response, body);
+      // An instant meta-refresh stub is a redirect in the body: follow it the
+      // way a browser does, unless the body is a recognised challenge gate.
+      if (edge.mitigation === null && status >= 200 && status < 300) {
+        const next = metaRefreshTarget(body, current);
+        if (next !== null && next !== current) {
+          redirects.push(next);
+          current = next;
+          continue;
+        }
+      }
+      const redirectedGate =
+        edge.mitigation === null && extractPage(body).wordCount < GATE_PAGE_WORDS
+          ? mitigationOnRedirect(redirects)
+          : null;
       return {
         status,
         finalUrl,
@@ -294,7 +383,8 @@ export async function fetchAs(
         truncated,
         durationMs: Date.now() - started,
         error: null,
-        ...describeEdge(response, body),
+        server: edge.server,
+        mitigation: edge.mitigation ?? redirectedGate,
       };
     }
 
