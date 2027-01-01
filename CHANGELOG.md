@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+- **A thin page in an oversized HTML document was called server-rendered content, and Akamai's
+  bare error reference line was read as the page.** A 1 January 2027 sweep of 30 fresh live sites
+  found www.rakuten.co.jp answering HTTP 200 with 167 kB of HTML whose readable text is 9 words
+  (the 5-word title and a hidden no-JavaScript caution), the shop carried in `data-*` attributes
+  and 33 scripts, with no recognised mount node; Chromium renders 6,714 words from the same URL.
+  0.4.15 printed `ok — server-rendered content, bot allowed` on all eight rows and called the 9
+  words a thin page to rewrite. The shell heuristic now also fires on a page under 30 words whose
+  document is over 50 kB, and the finding names the shape it saw. Checking the same host, a
+  browser-named curl request got HTTP 200, 43 bytes from `server: AkamaiNetStorage` whose whole
+  body was `Reference  #18.1bd91102.…` — Akamai's bare error reference; `edgeMitigation` now
+  names it `Akamai reference error` and it is treated like a block page (rows read `error` when a
+  plain request met it too, `ua-blocked` when only the crawler did, never a thin page to
+  rewrite). 286 tests; the five new regression tests fail on 3312627 and pass here; the live
+  re-sweep of the 30 sites changes only rakuten.co.jp.
 - **A client-rendered SvelteKit shell was called server-rendered content, and a report contradicted
   itself about Googlebot.** A 1 January 2027 sweep of 30 fresh live sites found crates.io answering
   HTTP 200 with 5,989 bytes whose only text is its 4-word `<title>`: the body is SvelteKit's empty

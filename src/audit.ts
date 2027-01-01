@@ -494,6 +494,7 @@ export function collectFindings(
   robots: RobotsCache | null = null,
   results: BotResult[] = [],
   control: BotResult | null = null,
+  shellBasis: "mount-node" | "inline-script" | "document-size" | null = null,
 ): Finding[] {
   /** The bot-management product that answered these bots, if one left a trace. */
   const edgeOf = (names: string[]): string | null =>
@@ -752,9 +753,15 @@ export function collectFindings(
   }
 
   if (spaShell) {
+    const shape =
+      shellBasis === "inline-script"
+        ? " plus a large inline script"
+        : shellBasis === "document-size"
+          ? ` in a ${Math.round(baseline.htmlBytes / 1000)} kB document`
+          : " plus an empty mount node";
     findings.push({
       level: "warn",
-      message: `The raw HTML looks like an application shell (${baseline.wordCount} words of text plus an empty mount node). Add --render to measure exactly what JavaScript adds.`,
+      message: `The raw HTML looks like an application shell (${baseline.wordCount} words of text${shape}). Add --render to measure exactly what JavaScript adds.`,
     });
   }
 
@@ -950,7 +957,17 @@ export async function auditUrl(
   const spaShell = shellCheck.shell && jsOnly === null && plainIsAPage;
 
   const verdicts = results.map((bot) => decideVerdict({ bot, baseline, control, jsOnly, spaShell }));
-  const findings = collectFindings(baseline, verdicts, jsOnly, renderError, spaShell, robots, results, control);
+  const findings = collectFindings(
+    baseline,
+    verdicts,
+    jsOnly,
+    renderError,
+    spaShell,
+    robots,
+    results,
+    control,
+    shellCheck.basis,
+  );
   if (gateNote !== null) findings.push({ level: "warn", message: gateNote });
   const usage = resolveUsage(robots.groups, pathWithQueryOf(url), BASELINE.robotsToken);
 

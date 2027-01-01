@@ -134,6 +134,22 @@ export function edgeMitigation(headers: Record<string, string>, body: string): s
   if (/akamai/i.test(headers["server"] ?? "") && /Access Denied/.test(body)) {
     return "Akamai denial";
   }
+  // Akamai's edge can answer with a bare error reference as HTTP 200
+  // text/html: the whole body is one line, "Reference  #18.1bd91102.…" (43
+  // bytes, `server: AkamaiNetStorage`). Measured 1 Jan 2027 on
+  // www.rakuten.co.jp: a sweep request and every crawler got that line while
+  // minutes later the same clients got the real 172 kB page; 0.4.15 called the
+  // 9-word reference `ok — server-rendered content, bot allowed` on all eight
+  // rows and told the owner to put the page's main copy in the server
+  // response. The server name plus a short body that is only the reference
+  // line is Akamai's own error document, not the site's content.
+  if (
+    /akamai/i.test(headers["server"] ?? "") &&
+    body.length < 500 &&
+    /^\s*Reference\s+#\d+\.[0-9a-f]+\.[0-9a-f]+\.[0-9a-f]+\s*$/i.test(body)
+  ) {
+    return "Akamai reference error";
+  }
   // Akamai Bot Manager answers a client it distrusts with an interstitial as
   // HTTP 200: a meta refresh carrying a single-use bm-verify token, an iframe
   // to /_sec/verify?provider=interstitial and triggerInterstitialChallenge().
@@ -272,7 +288,7 @@ export function isChallengeMitigation(name: string | null): boolean {
  * status. Imperva's incident page is answered to every client it refuses, so
  * the status alone cannot tell the gate from the content.
  */
-const BLOCK_MITIGATIONS = new Set(["Imperva block"]);
+const BLOCK_MITIGATIONS = new Set(["Imperva block", "Akamai reference error"]);
 
 export function isBlockMitigation(name: string | null): boolean {
   return name !== null && BLOCK_MITIGATIONS.has(name);

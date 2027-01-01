@@ -114,6 +114,8 @@ export interface ShellCheck {
   rootMarker: string | null;
   /** Bytes of inline script, a crude proxy for "there is an app in here". */
   inlineScriptBytes: number;
+  /** Which signal made the page look like a shell, for the report's wording. */
+  basis: "mount-node" | "inline-script" | "document-size" | null;
 }
 
 // A `<div id="root">` and friends, plus custom-element roots: Angular's
@@ -146,11 +148,27 @@ export function looksLikeSpaShell(html: string, wordCount: number): ShellCheck {
   while ((m = scriptRe.exec(html)) !== null) {
     inlineScriptBytes += (m[1] ?? "").length;
   }
-  const shell = wordCount < 30 && (marker !== null || inlineScriptBytes > 20_000);
+  // A page under 30 words whose HTML document is over 50 kB is not a thin
+  // page: the content sits in attributes or scripts and a browser renders it.
+  // www.rakuten.co.jp (1 Jan 2027) answered HTTP 200 with 167 kB of HTML whose
+  // only readable text was 9 words (the title and a hidden no-JavaScript
+  // caution), the shop in data-* attributes and 33 scripts, and no recognised
+  // mount node; Chromium renders 6,714 words from it. 0.4.15 printed "ok —
+  // server-rendered content, bot allowed" on all eight rows.
+  const oversizedDocument = html.length > 50_000;
+  const shell = wordCount < 30 && (marker !== null || inlineScriptBytes > 20_000 || oversizedDocument);
+  const basis = !shell
+    ? null
+    : marker !== null
+      ? "mount-node"
+      : inlineScriptBytes > 20_000
+        ? "inline-script"
+        : "document-size";
   return {
     shell,
     rootMarker: marker ? (marker[0].split(">")[0] ?? null) : null,
     inlineScriptBytes,
+    basis,
   };
 }
 

@@ -199,6 +199,22 @@ test("an Imperva block page served to everyone is advice about the edge, not the
   assert.doesNotMatch(advice.join(" "), /put the page's main copy in the server response/);
 });
 
+test("an Akamai reference error page served to everyone is advice about the edge, not the page's copy", () => {
+  // www.rakuten.co.jp, 1 Jan 2027: HTTP 200 from AkamaiNetStorage with a bare
+  // "Reference  #18.…" line where the page should be.
+  const page = makePage({
+    verdicts: [["GPTBot", "error"], ["ClaudeBot", "error"]],
+    botWords: { GPTBot: 9, ClaudeBot: 9 },
+    baselineWords: 9,
+    baselineMitigation: "Akamai reference error",
+    mitigations: { GPTBot: "Akamai reference error", ClaudeBot: "Akamai reference error" },
+  });
+  const advice = adviceForPage(page);
+  assert.equal(advice.length, 1);
+  assert.match(advice[0] as string, /an Akamai reference error page too \(HTTP 200\)/);
+  assert.doesNotMatch(advice.join(" "), /put the page's main copy in the server response/);
+});
+
 test("an Imperva block page served only to a crawler names the product and the edge", () => {
   const page = makePage({
     verdicts: [["GPTBot", "ua-blocked"]],

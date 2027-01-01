@@ -113,6 +113,23 @@ test("Akamai's own denial page is named, and a branded 403 behind Akamai is not"
   );
 });
 
+test("Akamai's bare error reference line is named from the server name and the body", () => {
+  // www.rakuten.co.jp, 1 Jan 2027: HTTP 200, 43 bytes, `server:
+  // AkamaiNetStorage`, body "Reference  #18.1bd91102.…" — 0.4.15 called it
+  // "server-rendered content, bot allowed".
+  assert.equal(
+    edgeMitigation({ server: "AkamaiNetStorage" }, "Reference  #18.1bd91102.1798803317.3b172a38"),
+    "Akamai reference error",
+  );
+  // The reference line without Akamai's server name is ordinary page text,
+  // and a full page behind AkamaiNetStorage is the site's own page.
+  assert.equal(edgeMitigation({ server: "nginx" }, "Reference  #18.1bd91102.1798803317.3b172a38"), null);
+  assert.equal(
+    edgeMitigation({ server: "AkamaiNetStorage" }, "Reference  #18.1bd91102.1798803317.3b172a38 " + "<p>Our refund policy</p>".repeat(40)),
+    null,
+  );
+});
+
 test("a Vercel challenge is named from its header and from its body", () => {
   assert.equal(
     edgeMitigation({ server: "Vercel", "x-vercel-mitigated": "challenge" }, "<html></html>"),

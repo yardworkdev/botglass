@@ -267,6 +267,30 @@ const FASTLY_CHALLENGE = `<!DOCTYPE html>
 const IMPERVA_BLOCK = `<html style="height:100%"><head><META NAME="ROBOTS" CONTENT="NOINDEX, NOFOLLOW"><meta name="format-detection" content="telephone=no"><meta name="viewport" content="initial-scale=1.0"><meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1"><script type="text/javascript" src="/_Incapsula_Resource?SWJIYLWA=719d34d31c8e3a6e6fffd425f7e032f3"></script><script src="/slipperfect-Till-commond-visit-and-at-ple-forrow" async></script><script type="text/javascript">if (sessionStorage) { sessionStorage.setItem('distil_referrer', document.referrer); }</script></head><body style="margin:0px;height:100%"><iframe id="main-iframe" src="/_Incapsula_Resource?SWUDNSAI=31&xinfo=47-72592469-0%202NNN%20RT%281798707896846%2029%29%20q%280%20-1%20-1%20-1%29%20r%280%20-1%29%20B12%284%2c316%2c0%29&incident_id=690000290641100297-380500365502711663&edet=12&cinfo=04000000&rpinfo=0&cts=estdHS6WQ%2fX5GSAoDhmG4B3xkagU5m3jmd20yzIPoVvrf1DEkhSOKgjL9yxHcOyP&cip=152.53.22.10&mth=GET" frameborder=0 width="100%" height="100%" marginheight="0px" marginwidth="0px">Request unsuccessful. Incapsula incident ID: 690000290641100297-380500365502711663</iframe></body></html>`;
 
 /**
+ * What www.rakuten.co.jp served botglass at 11:35 UTC on 1 Jan 2027: HTTP 200
+ * from AkamaiNetStorage, text/html, 43 bytes — the whole body is Akamai's
+ * bare error reference line (9 words by this tool's count), not a page. The
+ * same clients got the real 172 kB page minutes later.
+ */
+const AKAMAI_REFERENCE = "Reference  #18.1bd91102.1798803317.3b172a38";
+
+/**
+ * What www.rakuten.co.jp answered on 1 Jan 2027: HTTP 200 with 167 kB of HTML
+ * whose readable text is 9 words — the 5-word title and a hidden
+ * no-JavaScript caution — the shop carried in data-* attributes and 33
+ * scripts, with no recognised mount node. Chromium renders 6,714 words from
+ * it. 0.4.15 printed "ok — server-rendered content, bot allowed" on all eight
+ * rows and called the 9 words a thin page to rewrite.
+ */
+const THIN_BIG_DOCUMENT = `<!doctype html><html lang="ja"><head><meta charset="utf-8">
+<title>【楽天市場】Shopping is Entertainment! ： インターネット最大級の通信販売、通販オンラインショッピングコミュニティ</title>
+</head><body><div id="wrapper"><div id="no-js-caution" style="display:none;">
+<p>ご使用のブラウザでJavaScriptが無効なため、一部の機能をご利用できません。</p>
+<p>JavaScriptの設定方法は、楽天市場ヘルプページをご覧ください。</p></div>
+${'<div data-settings=\'{"component":"menu","items":["ranking","deal","travel","card","bank"]}\'></div>'.repeat(900)}
+<script src="/app.js"></script></div></body></html>`;
+
+/**
  * What www.skyscanner.net sent every client on 31 Dec 2026 after a 307 to
  * /sttc/px/captcha-v2/index.html?… : HUMAN's (formerly PerimeterX) hosted
  * captcha app, a 708-byte React shell with a single title word. No product
@@ -586,6 +610,20 @@ export async function startFixture(options: FixtureOptions = {}): Promise<Fixtur
       case "/imperva-block-for-crawlers":
         if (/Chrome\//.test(ua)) return send(200, page("Server-rendered article", paragraphs(ARTICLE)));
         return send(200, IMPERVA_BLOCK);
+      // www.rakuten.co.jp on 1 Jan 2027: Akamai's edge answered every client
+      // with HTTP 200 and a bare "Reference  #18.…" line in place of the page.
+      case "/akamai-reference":
+        res.writeHead(200, { "content-type": "text/html; charset=utf-8", server: "AkamaiNetStorage" });
+        return res.end(AKAMAI_REFERENCE);
+      // The same reference line served to crawlers while the browser gets the page.
+      case "/akamai-reference-for-crawlers":
+        if (/Chrome\//.test(ua)) return send(200, page("Server-rendered article", paragraphs(ARTICLE)));
+        res.writeHead(200, { "content-type": "text/html; charset=utf-8", server: "AkamaiNetStorage" });
+        return res.end(AKAMAI_REFERENCE);
+      // www.rakuten.co.jp on 1 Jan 2027: a thin client-rendered page in a 160 kB
+      // HTML document, no recognised mount node.
+      case "/thin-big-document":
+        return send(200, THIN_BIG_DOCUMENT);
       // www.skyscanner.net on 31 Dec 2026: every client got a 307 to HUMAN's
       // (formerly PerimeterX) hosted captcha, a 1-word application shell.
       case "/human-redirect":
