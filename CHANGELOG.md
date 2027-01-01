@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+- **A client-rendered SvelteKit shell was called server-rendered content, and a report contradicted
+  itself about Googlebot.** A 1 January 2027 sweep of 30 fresh live sites found crates.io answering
+  HTTP 200 with 5,989 bytes whose only text is its 4-word `<title>`: the body is SvelteKit's empty
+  `<div style="display: contents">` holding only the bootstrap script that imports the app and calls
+  `kit.start()`. With no id on the div, the shell marker missed it and 0.4.15 printed `ok —
+  server-rendered content, bot allowed` on all eight rows and advised putting the page's main copy
+  in the server response. The shell marker now also matches SvelteKit's empty `display: contents`
+  div holding only a script. www.tiktok.com refused a Googlebot-named request with HTTP 403 while
+  the seven AI crawlers got HTTP 200 (robots.txt disallows them): the warning read "That is what CDN
+  verification of Googlebot looks like from anywhere but Google; check Search Console before
+  treating it as a block" while the fix line said "Googlebot was refused with HTTP 403; check
+  WAF/CDN bot rules, user-agent filtering and rate limits", because the fix line counted only `ok`
+  rows while the warning counted every crawler answered under HTTP 400. Both now use the same test.
+  281 tests; the two new regression tests fail on ee748de and pass here; the live re-sweep of the
+  30 sites changes only crates.io and tiktok.
 - **A HUMAN sensor script on a real page was read as a HUMAN challenge, and two more application
   shells as server-rendered content.** A 31 December sweep of 30 fresh live sites found
   www.target.com answering a plain browser request with its real 356-word home page (title "Target :

@@ -322,6 +322,25 @@ test("a one-word page with an empty <main> is an application shell", async () =>
   assert.match(advice, /7 crawlers do not run JavaScript/);
 });
 
+test("a client-rendered SvelteKit shell with an empty display:contents div is js-dependent", async () => {
+  // crates.io, 1 Jan 2027: HTTP 200, 5,989 bytes whose only text is the
+  // 4-word <title>; the body is an empty <div style="display: contents">
+  // holding SvelteKit's bootstrap script. 0.4.15 printed "ok — server-rendered
+  // content, bot allowed" on all eight rows and advised putting copy in the
+  // server response.
+  const report = await auditUrl(`${fixture.base}/sveltekit-shell`, BOTS, options);
+  assert.equal(report.baseline.wordCount, 4);
+  for (const v of report.verdicts) {
+    assert.equal(v.verdict, "js-dependent", `${v.bot}: ${v.reason}`);
+    assert.doesNotMatch(v.reason, /server-rendered content/);
+    assert.match(v.reason, /application shell \(4 words\)/);
+  }
+  const text = report.findings.map((f) => f.message).join("\n");
+  assert.match(text, /application shell \(4 words of text plus an empty mount node\)/);
+  const advice = report.advice.join("\n");
+  assert.match(advice, /7 crawlers do not run JavaScript/);
+});
+
 test("Googlebot js-dependent is not told it does not run JavaScript", async () => {
   // www.dw.com, 30 Dec 2026: robots.txt disallows seven crawlers, Googlebot is
   // allowed and gets the application shell. 0.4.15 printed "JavaScript-only

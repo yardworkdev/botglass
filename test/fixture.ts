@@ -109,6 +109,23 @@ const EMPTY_MAIN_SHELL = `<!doctype html><html lang="fr"><head><title>&#8205;</t
 <body><header id="o-header"><div class="ribbon-tmp"></div></header><main id="sg1-sections"></main><template id="prefooterSeoTmp"></template>
 <script src="/sg1/sg1_accueils.js"></script></body></html>`;
 
+/**
+ * What crates.io answered on 1 Jan 2027: HTTP 200, 5,989 bytes of
+ * client-rendered SvelteKit whose only text is the 4-word <title>; the body
+ * holds an empty <div style="display: contents"> with only SvelteKit's
+ * bootstrap script calling kit.start(). No id on the div, so the shell marker
+ * missed it and 0.4.15 printed "ok — server-rendered content, bot allowed" on
+ * all eight rows.
+ */
+const SVELTEKIT_SHELL = `<!doctype html><html lang="en"><head><meta charset="utf-8" /><title>crates.io: Rust Package Registry</title></head>
+<body data-sveltekit-preload-data="hover">
+<noscript>For full functionality of this site it is necessary to enable JavaScript.</noscript>
+<div style="display: contents">
+<script>
+{ __sveltekit_jq0ljx = { base: "", version: "1798100254951" }; const element = document.currentScript.parentElement; import("/_app/immutable/entry/start.BNfYgUfG.js").then(async (kit) => { kit.init(__sveltekit_jq0ljx); const app = await import("/_app/immutable/entry/app.DbcZbLS4.js"); kit.start(app, element); }); }
+</script>
+</div></body></html>`;
+
 /** robots.txt that blocks every crawler except Googlebot (www.dw.com, 30 Dec 2026). */
 const ROBOTS_GOOGLEBOT_ONLY = `User-agent: *
 Disallow: /
@@ -393,6 +410,11 @@ export async function startFixture(options: FixtureOptions = {}): Promise<Fixtur
       // <main id="sg1-sections"> and external scripts.
       case "/empty-main-shell":
         return send(200, EMPTY_MAIN_SHELL);
+      // crates.io on 1 Jan 2027: a client-rendered SvelteKit shell whose only
+      // text is the 4-word title, an empty <div style="display: contents">
+      // and the bootstrap script.
+      case "/sveltekit-shell":
+        return send(200, SVELTEKIT_SHELL);
       // What www.instagram.com answered on 27 Dec 2026: a browser user agent
       // gets the 1-word application shell, every crawler gets a server-rendered
       // login page. The crawler is not waiting for JavaScript — it got a
