@@ -154,13 +154,13 @@ The exit code stays 0 until you ask for a gate with `--fail-on` or `--max-js-onl
 | verdict | meaning | how it is decided |
 | --- | --- | --- |
 | `ok` | the crawler gets the page | 2xx, robots allows it, text matches a browser |
-| `js-dependent` | content arrives only after JavaScript | measured with `--render` (raw text under half of the rendered text, rendered page at least 50 words), otherwise a labelled heuristic (near-empty body plus an app mount node: `<div id="root">` and friends, a custom element ending in `-root` such as `<app-root>` or `<idp-root>`, an empty `<main>`, or SvelteKit's `<div style="display: contents">` holding only its bootstrap script) |
+| `js-dependent` | content arrives only after JavaScript | measured with `--render` (raw text under half of the rendered text, rendered page at least 50 words), otherwise a labelled heuristic (near-empty body plus an app mount node: `<div id="root">` and friends, a custom element ending in `-root` such as `<app-root>` or `<idp-root>`, an empty `<main>`, SvelteKit's `<div style="display: contents">` holding only its bootstrap script, or a page under 30 words whose HTML document is over 50 kB) |
 | `ua-generic` | the page is stripped for every client that is not a browser, so this crawler is not being singled out | a plain `curl` request receives the same short page (same text, or word counts within a few words of each other) while a browser gets materially more — the rule in front of the site is about clients, not about this crawler |
 | `cloaked` | the crawler gets different or far less text than a browser, and not because it is a bot | 5-word-shingle Jaccard similarity below 0.5 with at least 30 words on both sides, or a browser page of 100+ words while the crawler gets under a fifth — and the short page is *not* the one a plain `curl` request gets |
 | `challenged` | the edge answered a challenge page, not the content | a recognised challenge product signed the response and the text inside it is the interstitial itself — under 50 words for a CDN or WAF (AWS WAF answers `202` with `x-amzn-waf-action: challenge`, or `202` whose script-only body calls `AwsWafIntegration`; Cloudflare, Vercel, DataDome, HUMAN from its `px-captcha` element or its denial title next to the sensor script), ToadMash's device check (`<title>Verifying Device</title>` plus a script from `toadmash.net`, 14 words), Fastly's client challenge (`<title>Client Challenge</title>` plus an asset path under `/_fs-ch-<id>/`, 37 words), a redirect to HUMAN's hosted captcha (`/px/captcha-v2/…`, a 1-word shell), Akamai Bot Manager's bm-verify interstitial (a `bm-verify=` token plus `/_sec/verify?provider=interstitial` or `triggerInterstitialChallenge()`, 0 words), or Anubis's own proof-of-work page (`<script id="anubis_challenge">`, 65–186 words) — the request never reached the origin, and answering a challenge is something no crawler does |
 | `robots-blocked` | robots.txt forbids this crawler here | RFC 9309 matching: longest path wins, `Allow` wins ties, `*` groups respected |
-| `ua-blocked` | the server refuses the crawler | any 4xx for the bot while a plain request gets 2xx — the standard refusal codes (401/403/406/429/451) on their own, and any other 4xx (spiegel.de's 471, x.com's 402) when only the crawler gets it — or Imperva's block page served with HTTP 200 to the bot while a plain request gets the page |
-| `error` | nothing useful to say about the content | no answer at all, a 5xx, or the same failure for a plain request too — including an edge that refuses both, named when its signature is recognised, and a block page such as Imperva's served with HTTP 200 to both |
+| `ua-blocked` | the server refuses the crawler | any 4xx for the bot while a plain request gets 2xx — the standard refusal codes (401/403/406/429/451) on their own, and any other 4xx (spiegel.de's 471, x.com's 402) when only the crawler gets it — or a block page served with HTTP 200 to the bot while a plain request gets the page (Imperva's incident page, Akamai's bare `Reference #18.…` line) |
+| `error` | nothing useful to say about the content | no answer at all, a 5xx, or the same failure for a plain request too — including an edge that refuses both, named when its signature is recognised, and a block page such as Imperva's or Akamai's reference error served with HTTP 200 to both |
 
 Every verdict carries the numbers that produced it, and the JSON and HTML reports keep
 `confidence: "measured"` or `"heuristic"` so a heuristic is never mistaken for a fact.
@@ -395,6 +395,19 @@ it after comparing, so the next run measures against the newest state.
   edge named when a plain request met the same page (www.boehringer-ingelheim.com, 31 December
   2026), and `ua-blocked` when only the crawler did; its words are never reported as a thin page
   to rewrite.
+- **Akamai's bare error reference is an edge error, not the page.** www.rakuten.co.jp answered
+  some browser-named requests with HTTP 200, 43 bytes and `server: AkamaiNetStorage`, the whole
+  body one line: `Reference  #18.1bd91102.…` (1 January 2027). It is named `Akamai reference
+  error` from the server name plus that line and treated like a block page: `error` when a plain
+  request met it too, `ua-blocked` when only the crawler did, and its two words are not a thin
+  page to rewrite.
+- **A thin page in an oversized HTML document is an application shell.** www.rakuten.co.jp also
+  answers HTTP 200 with 167 kB of HTML whose readable text is 9 words — the title and a hidden
+  no-JavaScript caution — with the shop in `data-*` attributes and 33 scripts and no recognised
+  mount node; Chromium renders 6,714 words from it (1 January 2027). 0.4.15 printed "ok —
+  server-rendered content, bot allowed" on all eight rows. The shell heuristic now also fires on
+  a page under 30 words whose document is over 50 kB, and the warning says which shape it saw
+  (`plus an empty mount node`, `plus a large inline script`, `in a N kB document`).
 - **One fetch is a snapshot.** CDNs, A/B tests and bot management change answers; amazon.de gave four
   different answers to ten identical requests in one minute on 9 Dec 2026. When the first request meets
   a challenge the audit asks once more and reports it if the answer changed — the report prints the

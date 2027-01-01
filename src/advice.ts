@@ -178,8 +178,14 @@ export function adviceForPage(page: PageReport): string[] {
       // the same block page. Saying "while a plain request loads the page" was
       // false on www.boehringer-ingelheim.com (31 Dec 2026).
       if (isBlockMitigation(page.baseline.mitigation)) {
+        const blockName =
+          page.baseline.mitigation === "Imperva block"
+            ? "Imperva's block page"
+            : page.baseline.mitigation === "Akamai reference error"
+              ? "an Akamai reference error page"
+              : page.baseline.mitigation;
         out.push(
-          `A plain request met ${page.baseline.mitigation === "Imperva block" ? "Imperva's block page" : page.baseline.mitigation} too (HTTP ${page.baseline.status}); check that edge rule before judging crawler access.`,
+          `A plain request met ${blockName} too (HTTP ${page.baseline.status}); check that edge rule before judging crawler access.`,
         );
       } else {
         out.push(

@@ -861,6 +861,73 @@ test("an Imperva block page served only to crawlers is ua-blocked, not cloaked",
 });
 
 /**
+ * Regression: www.rakuten.co.jp served botglass at 11:35 UTC on 1 Jan 2027
+ * HTTP 200 from AkamaiNetStorage, 43 bytes, text/html, whose whole body was
+ * the bare error reference line "Reference  #18.1bd91102.…" (9 words by this
+ * tool's count) — while the same clients got the real 172 kB page minutes
+ * later. 0.4.15 printed "ok — server-rendered content, bot allowed" on all
+ * eight rows, warned "Only 9 words of text in the raw HTML. Thin pages are
+ * hard…" and told the owner to put the page's main copy in the server
+ * response.
+ */
+test("an Akamai reference error page served to every client is an edge error, not server-rendered content", async () => {
+  const report = await auditUrl(`${fixture.base}/akamai-reference`, BOTS, options);
+  assert.equal(report.httpStatus, 200);
+  assert.equal(report.baseline.mitigation, "Akamai reference error");
+  assert.equal(report.baseline.wordCount, 2);
+  assert.equal(report.verdicts.length, 8);
+  for (const verdict of report.verdicts) {
+    assert.equal(verdict.verdict, "error", `${verdict.bot}: ${verdict.reason}`);
+    assert.match(verdict.reason, /Akamai reference error/);
+    assert.match(verdict.reason, /refused both/);
+  }
+  const text = report.findings.map((f) => f.message).join("\n");
+  assert.match(text, /refused a plain request too \(HTTP 200, Akamai reference error\)/);
+  assert.doesNotMatch(text, /Thin pages are hard/);
+  assert.doesNotMatch(text, /has no readable text at all/);
+  const advice = report.advice.join(" ");
+  assert.match(advice, /an Akamai reference error page too \(HTTP 200\)/);
+  assert.doesNotMatch(advice, /put the page's main copy in the server response/);
+  assert.doesNotMatch(advice, /plain request loads the page/);
+});
+
+test("an Akamai reference error page served only to crawlers is ua-blocked, not cloaked", async () => {
+  const report = await auditUrl(`${fixture.base}/akamai-reference-for-crawlers`, one("GPTBot"), options);
+  assert.equal(report.baseline.wordCount > 40, true, "the plain Chrome request gets the article");
+  const verdict = report.verdicts[0];
+  assert.equal(verdict?.verdict, "ua-blocked", verdict?.reason);
+  assert.match(verdict?.reason ?? "", /Akamai reference error/);
+  assert.match(
+    report.findings.map((f) => f.message).join("\n"),
+    /GPTBot is refused by the server \(HTTP 200\) — Akamai reference error/,
+  );
+  assert.match(report.advice.join(" "), /met the Akamai reference error page instead of the content/);
+});
+
+/**
+ * Regression: www.rakuten.co.jp on 1 Jan 2027 answered HTTP 200 with 167 kB
+ * of HTML whose readable text is 9 words (the 5-word title and a hidden
+ * no-JavaScript caution), the shop in data-* attributes and 33 scripts, with
+ * no recognised mount node. Chromium renders 6,714 words from the same URL.
+ * 0.4.15 printed "ok — server-rendered content, bot allowed" on all eight rows
+ * and called the 9 words a thin page to rewrite.
+ */
+test("a thin page in an oversized HTML document is an application shell, not server-rendered content", async () => {
+  const report = await auditUrl(`${fixture.base}/thin-big-document`, BOTS, options);
+  assert.equal(report.baseline.mitigation, null);
+  assert.ok(report.baseline.htmlBytes > 50_000, `htmlBytes was ${report.baseline.htmlBytes}`);
+  assert.ok(report.baseline.wordCount < 30, `wordCount was ${report.baseline.wordCount}`);
+  for (const verdict of report.verdicts) {
+    assert.equal(verdict.verdict, "js-dependent", `${verdict.bot}: ${verdict.reason}`);
+    assert.doesNotMatch(verdict.reason, /server-rendered content/);
+    assert.match(verdict.reason, /application shell \(\d+ words\)/);
+  }
+  const text = report.findings.map((f) => f.message).join("\n");
+  assert.match(text, /application shell \(\d+ words of text in a \d+ kB document\)/);
+  assert.match(report.advice.join("\n"), /server-render the page text/);
+});
+
+/**
  * Regression: canva.com answered 0.4.15 with a 754 kB Cloudflare 403
  * challenge page; expedia.de with a 429. Both carry fewer than 30 words and a
  * bundle-sized inline script, so the report warned "the raw HTML looks like an
