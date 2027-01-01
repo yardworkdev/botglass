@@ -2,6 +2,29 @@
 
 ## Unreleased
 
+- **Cloudflare's block page was unnamed, Alibaba's punish captcha read as cloaking, and a refusal
+  printed "Nothing below is a content verdict" over rows that had the page.** A 1 January 2027
+  sweep of 30 fresh live sites found www.currys.co.uk answering botglass's Chrome user agent with
+  Cloudflare's own refusal page — HTTP 403, 6 kB, `<title>Attention Required! | Cloudflare</title>`,
+  `Sorry, you have been blocked`, `cf-error-details` — while curl with the same user agent got the
+  managed challenge and PerplexityBot and CCBot got the real 1,025-word shop page; 0.4.15 named no
+  product and printed "The edge in front of your origin refused a plain request too (HTTP 403).
+  Nothing below is a content verdict until that is answered." over two rows that were content
+  verdicts. The page is named `Cloudflare block` and treated like the other block pages, and the
+  message names the crawlers served through it. www.aliexpress.com answered CCBot, Googlebot and
+  meta-externalagent with HTTP 200 and a 2 kB script page (0 words) whose only action is a
+  JavaScript redirect to `/_____tmd_____/punish?x5secdata=…` (`action: "captcha"`), while a
+  browser and the other five crawlers got the 520-word shop page; 0.4.15 called those three rows
+  `cloaked` and advised serving them the browser's text. It is named `Alibaba challenge` and the
+  fix line points at the site's anti-bot rules. www.yahoo.co.jp answered the browser-named request
+  and six crawlers HTTP 403 (a notice that the site is not available in the EEA) and Googlebot
+  HTTP 200 with 230 words: the generic 4xx line now names the rows that got through instead of
+  saying "too" and "Nothing below is a content verdict". www.dazn.com answered the plain request
+  with a 102 kB, 0-word application shell and all eight crawlers with the 822-word page: the
+  "no readable text at all" warning is skipped when a crawler row carries the page (the shell note
+  about the browser request stays). 293 tests; the seven new regression tests fail on c7cb1e3 and
+  pass here; the live re-sweep of the 30 sites changes currys, aliexpress, yahoo, dazn and
+  rightmove, the rest is live drift.
 - **A thin page in an oversized HTML document was called server-rendered content, and Akamai's
   bare error reference line was read as the page.** A 1 January 2027 sweep of 30 fresh live sites
   found www.rakuten.co.jp answering HTTP 200 with 167 kB of HTML whose readable text is 9 words
