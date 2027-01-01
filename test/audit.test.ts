@@ -1261,3 +1261,106 @@ test("an instant meta-refresh stub is followed for crawlers too", async () => {
   assert.match(report.baseline.finalUrl ?? "", /\/ssr$/);
   assert.equal(report.verdicts[0]?.verdict, "ok", report.verdicts[0]?.reason);
 });
+
+/**
+ * 1 Jan 2027, www.currys.co.uk: Cloudflare's block page ("Attention Required!
+ * | Cloudflare", "Sorry, you have been blocked", HTTP 403, 127 words) answered
+ * the browser-named request and six crawlers, while PerplexityBot and CCBot
+ * got the 1,025-word shop page. 0.4.15 named no product and printed "The edge
+ * in front of your origin refused a plain request too (HTTP 403). Nothing
+ * below is a content verdict until that is answered." over two content rows.
+ */
+test("a Cloudflare block page is named, and the crawlers served through it are named too", async () => {
+  const report = await auditUrl(`${fixture.base}/cloudflare-block`, BOTS, options);
+  assert.equal(report.httpStatus, 403);
+  assert.equal(report.baseline.mitigation, "Cloudflare block");
+  const ok = report.verdicts.filter((v) => v.verdict === "ok").map((v) => v.bot);
+  assert.deepEqual(ok.sort(), ["CCBot", "PerplexityBot"]);
+  assert.equal(report.verdicts.filter((v) => v.verdict === "error").length, 6);
+  const text = report.findings.map((f) => f.message).join("\n");
+  assert.match(text, /A plain request met the Cloudflare block page \(HTTP 403, \d+ words\)/);
+  assert.match(text, /PerplexityBot, CCBot got the page through it/);
+  assert.doesNotMatch(text, /Nothing below is a content verdict/);
+  const advice = report.advice.join(" ");
+  assert.match(advice, /6 crawlers were refused HTTP 403 by Cloudflare block/);
+  assert.doesNotMatch(advice, /returned HTTP 403 to a normal browser/);
+});
+
+test("a Cloudflare block page served to every client is an edge refusal, not the page's copy", async () => {
+  const report = await auditUrl(`${fixture.base}/cloudflare-block-all`, BOTS, options);
+  assert.equal(report.baseline.mitigation, "Cloudflare block");
+  for (const verdict of report.verdicts) {
+    assert.equal(verdict.verdict, "error", `${verdict.bot}: ${verdict.reason}`);
+    assert.match(verdict.reason, /Cloudflare block/);
+  }
+  const text = report.findings.map((f) => f.message).join("\n");
+  assert.match(text, /The edge in front of your origin refused a plain request too \(HTTP 403, Cloudflare block\)/);
+  assert.doesNotMatch(text, /has no readable text at all/);
+  assert.doesNotMatch(report.advice.join(" "), /put the page's main copy in the server response/);
+});
+
+/**
+ * 1 Jan 2027, www.aliexpress.com: CCBot, Googlebot and meta-externalagent got
+ * Alibaba's punish captcha page (HTTP 200, 2 kB of script, 0 words) while a
+ * browser and the other five crawlers got the 520-word shop page. 0.4.15
+ * called those three rows "cloaked" and advised serving them the browser's
+ * text.
+ */
+test("Alibaba's punish captcha page is a challenge, not cloaked content", async () => {
+  const report = await auditUrl(`${fixture.base}/alibaba-punish`, BOTS, options);
+  const challenged = report.verdicts.filter((v) => v.verdict === "challenged").map((v) => v.bot).sort();
+  assert.deepEqual(challenged, ["CCBot", "Googlebot", "meta-externalagent"]);
+  for (const v of report.verdicts.filter((x) => x.verdict === "challenged")) {
+    assert.match(v.reason, /Alibaba challenge/);
+  }
+  assert.equal(report.verdicts.filter((v) => v.verdict === "ok").length, 5);
+  const text = report.findings.map((f) => f.message).join("\n");
+  assert.match(text, /met Alibaba challenge instead of the page/);
+  assert.doesNotMatch(text, /materially different text/);
+  assert.doesNotMatch(text, /looks like content switching/);
+  const advice = report.advice.join(" ");
+  assert.match(advice, /met Alibaba's captcha page instead of the page/);
+  assert.doesNotMatch(advice, /Serve .* the same text a browser gets/);
+});
+
+/**
+ * 1 Jan 2027, www.yahoo.co.jp: HTTP 403 to the browser-named request and six
+ * crawlers (a notice that the site is not available in the EEA) and HTTP 200
+ * with 230 words for Googlebot. 0.4.15 printed "The edge in front of your
+ * origin refused a plain request too (HTTP 403). Nothing below is a content
+ * verdict until that is answered." over a row that was a content verdict.
+ */
+test("a refused plain request with a crawler served the page does not say nothing below is a verdict", async () => {
+  const report = await auditUrl(`${fixture.base}/refused-with-googlebot`, BOTS, options);
+  assert.equal(report.httpStatus, 403);
+  const ok = report.verdicts.filter((v) => v.verdict === "ok").map((v) => v.bot);
+  assert.deepEqual(ok, ["Googlebot"]);
+  const text = report.findings.map((f) => f.message).join("\n");
+  assert.match(
+    text,
+    /The edge in front of your origin refused a plain request \(HTTP 403\) while Googlebot got a page through it\./,
+  );
+  assert.doesNotMatch(text, /Nothing below is a content verdict/);
+  assert.doesNotMatch(text, /refused a plain request too/);
+});
+
+/**
+ * 1 Jan 2027, www.dazn.com: the plain request got a 0-word application shell
+ * (102 kB, bundle-sized inline script, empty mount) and all eight crawlers got
+ * the 822-word page. 0.4.15 warned "The raw HTML has no readable text at all.
+ * Either the page is a JavaScript shell or it is not HTML." beside eight `ok`
+ * rows that carried the text.
+ */
+test("a zero-word shell for the browser is not said to have no readable text when crawlers got the page", async () => {
+  const report = await auditUrl(`${fixture.base}/zero-shell-for-browser`, BOTS, options);
+  assert.equal(report.baseline.wordCount, 0);
+  assert.equal(report.verdicts.length, 8);
+  for (const v of report.verdicts) {
+    assert.equal(v.verdict, "ok", `${v.bot}: ${v.reason}`);
+    assert.match(v.reason, /application shell \(0 words\)/);
+  }
+  const text = report.findings.map((f) => f.message).join("\n");
+  assert.doesNotMatch(text, /has no readable text at all/);
+  assert.match(text, /looks like an application shell \(0 words/);
+  assert.doesNotMatch(report.advice.join(" "), /put the page's main copy in the server response/);
+});

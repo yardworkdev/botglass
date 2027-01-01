@@ -183,7 +183,9 @@ export function adviceForPage(page: PageReport): string[] {
             ? "Imperva's block page"
             : page.baseline.mitigation === "Akamai reference error"
               ? "an Akamai reference error page"
-              : page.baseline.mitigation;
+              : page.baseline.mitigation === "Cloudflare block"
+                ? "Cloudflare's block page"
+                : page.baseline.mitigation;
         out.push(
           `A plain request met ${blockName} too (HTTP ${page.baseline.status}); check that edge rule before judging crawler access.`,
         );
@@ -270,7 +272,9 @@ export function adviceForPage(page: PageReport): string[] {
     out.push(
       edge === "Anubis challenge"
         ? `${listBots(challenged)} met the Anubis challenge instead of the page: no AI crawler solves a proof-of-work challenge, so allow the crawlers you want in Anubis's bot policy (an ALLOW rule matching their user agent) or serve the page before the challenge applies.`
-        : `${listBots(challenged)} met ${edge} instead of the page: no AI crawler solves a JavaScript challenge, so allow the crawlers you want at the edge (a verified-bot rule) or serve the page before any challenge rule applies.`,
+        : edge === "Alibaba challenge"
+          ? `${listBots(challenged)} met Alibaba's captcha page instead of the page: it asks the client to prove it is human in JavaScript, which no AI crawler can, so allow the crawlers you want in the site's anti-bot rules or serve the page before the captcha applies.`
+          : `${listBots(challenged)} met ${edge} instead of the page: no AI crawler solves a JavaScript challenge, so allow the crawlers you want at the edge (a verified-bot rule) or serve the page before any challenge rule applies.`,
     );
   }
   const generic = groups.get("ua-generic");

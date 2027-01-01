@@ -157,10 +157,10 @@ The exit code stays 0 until you ask for a gate with `--fail-on` or `--max-js-onl
 | `js-dependent` | content arrives only after JavaScript | measured with `--render` (raw text under half of the rendered text, rendered page at least 50 words), otherwise a labelled heuristic (near-empty body plus an app mount node: `<div id="root">` and friends, a custom element ending in `-root` such as `<app-root>` or `<idp-root>`, an empty `<main>`, SvelteKit's `<div style="display: contents">` holding only its bootstrap script, or a page under 30 words whose HTML document is over 50 kB) |
 | `ua-generic` | the page is stripped for every client that is not a browser, so this crawler is not being singled out | a plain `curl` request receives the same short page (same text, or word counts within a few words of each other) while a browser gets materially more — the rule in front of the site is about clients, not about this crawler |
 | `cloaked` | the crawler gets different or far less text than a browser, and not because it is a bot | 5-word-shingle Jaccard similarity below 0.5 with at least 30 words on both sides, or a browser page of 100+ words while the crawler gets under a fifth — and the short page is *not* the one a plain `curl` request gets |
-| `challenged` | the edge answered a challenge page, not the content | a recognised challenge product signed the response and the text inside it is the interstitial itself — under 50 words for a CDN or WAF (AWS WAF answers `202` with `x-amzn-waf-action: challenge`, or `202` whose script-only body calls `AwsWafIntegration`; Cloudflare, Vercel, DataDome, HUMAN from its `px-captcha` element or its denial title next to the sensor script), ToadMash's device check (`<title>Verifying Device</title>` plus a script from `toadmash.net`, 14 words), Fastly's client challenge (`<title>Client Challenge</title>` plus an asset path under `/_fs-ch-<id>/`, 37 words), a redirect to HUMAN's hosted captcha (`/px/captcha-v2/…`, a 1-word shell), Akamai Bot Manager's bm-verify interstitial (a `bm-verify=` token plus `/_sec/verify?provider=interstitial` or `triggerInterstitialChallenge()`, 0 words), or Anubis's own proof-of-work page (`<script id="anubis_challenge">`, 65–186 words) — the request never reached the origin, and answering a challenge is something no crawler does |
+| `challenged` | the edge answered a challenge page, not the content | a recognised challenge product signed the response and the text inside it is the interstitial itself — under 50 words for a CDN or WAF (AWS WAF answers `202` with `x-amzn-waf-action: challenge`, or `202` whose script-only body calls `AwsWafIntegration`; Cloudflare, Vercel, DataDome, HUMAN from its `px-captcha` element or its denial title next to the sensor script), ToadMash's device check (`<title>Verifying Device</title>` plus a script from `toadmash.net`, 14 words), Fastly's client challenge (`<title>Client Challenge</title>` plus an asset path under `/_fs-ch-<id>/`, 37 words), a redirect to HUMAN's hosted captcha (`/px/captcha-v2/…`, a 1-word shell), Akamai Bot Manager's bm-verify interstitial (a `bm-verify=` token plus `/_sec/verify?provider=interstitial` or `triggerInterstitialChallenge()`, 0 words), or Anubis's own proof-of-work page (`<script id="anubis_challenge">`, 65–186 words), or Alibaba's anti-bot punish page (`/_____tmd_____/punish` with `x5secdata=` in a 200 script-only body, 0 words) — the request never reached the origin, and answering a challenge is something no crawler does |
 | `robots-blocked` | robots.txt forbids this crawler here | RFC 9309 matching: longest path wins, `Allow` wins ties, `*` groups respected |
 | `ua-blocked` | the server refuses the crawler | any 4xx for the bot while a plain request gets 2xx — the standard refusal codes (401/403/406/429/451) on their own, and any other 4xx (spiegel.de's 471, x.com's 402) when only the crawler gets it — or a block page served with HTTP 200 to the bot while a plain request gets the page (Imperva's incident page, Akamai's bare `Reference #18.…` line) |
-| `error` | nothing useful to say about the content | no answer at all, a 5xx, or the same failure for a plain request too — including an edge that refuses both, named when its signature is recognised, and a block page such as Imperva's or Akamai's reference error served with HTTP 200 to both |
+| `error` | nothing useful to say about the content | no answer at all, a 5xx, or the same failure for a plain request too — including an edge that refuses both, named when its signature is recognised, and a block page such as Imperva's, Akamai's reference error or Cloudflare's "Sorry, you have been blocked" page |
 
 Every verdict carries the numbers that produced it, and the JSON and HTML reports keep
 `confidence: "measured"` or `"heuristic"` so a heuristic is never mistaken for a fact.
@@ -335,7 +335,7 @@ it after comparing, so the next run measures against the newest state.
   page stripped for every bot reads as cloaking aimed at one; with it, `ua-generic` says which. When
   that request fails or is refused, the verdicts fall back to the browser comparison.
 - **A challenge is a gate, not the page.** When AWS WAF, Cloudflare, Vercel, DataDome, HUMAN, ToadMash,
-  Fastly, Akamai Bot Manager or Anubis answers a client with a challenge instead of content, the row says
+  Fastly, Akamai Bot Manager, Anubis or Alibaba answers a client with a challenge instead of content, the row says
   `challenged` and names the
   product; nothing was served to that client, so there is no text to compare. AWS WAF sends it as
   `202` with an empty body and `x-amzn-waf-action: challenge`, or as a `202` whose script-only body
@@ -408,6 +408,29 @@ it after comparing, so the next run measures against the newest state.
   server-rendered content, bot allowed" on all eight rows. The shell heuristic now also fires on
   a page under 30 words whose document is over 50 kB, and the warning says which shape it saw
   (`plus an empty mount node`, `plus a large inline script`, `in a N kB document`).
+- **Cloudflare's block page is named, and a refusal over rows that got the page is not "nothing
+  below is a content verdict".** www.currys.co.uk answered botglass's Chrome user agent with
+  Cloudflare's "Attention Required! | Cloudflare" page — HTTP 403, 6 kB, `Sorry, you have been
+  blocked`, `cf-error-details` — a different document from its challenge (curl with the same user
+  agent got the 385 kB managed challenge), while PerplexityBot and CCBot got the real 1,025-word
+  shop page (1 January 2027). 0.4.15 named no product and printed "The edge in front of your
+  origin refused a plain request too (HTTP 403). Nothing below is a content verdict until that is
+  answered." over two rows that were content verdicts. The page is named `Cloudflare block` and
+  treated like the other block pages; and when a plain request is refused while some crawler rows
+  got a page (www.yahoo.co.jp: HTTP 403 to the browser-named request and six crawlers, HTTP 200
+  with 230 words for Googlebot), the report names the rows that got through instead.
+- **Alibaba's punish captcha is a challenge, not cloaking.** www.aliexpress.com answered CCBot,
+  Googlebot and meta-externalagent with HTTP 200 and a 2 kB script page (0 words) whose only action
+  is a JavaScript redirect to `/_____tmd_____/punish?x5secdata=…` (`action: "captcha"`), while a
+  browser and the other five crawlers got the 520-word shop page (1 January 2027). 0.4.15 called
+  those three rows `cloaked` and advised serving them the browser's text. It is named `Alibaba
+  challenge`, and the fix line points at the site's anti-bot rules.
+- **A zero-word shell for the browser is not "no readable text" when crawlers got the page.**
+  www.dazn.com answered the plain request with a 102 kB, 0-word application shell (inline script,
+  empty mount node) and all eight crawlers with the 822-word page (1 January 2027); 0.4.15 warned
+  "The raw HTML has no readable text at all" beside eight `ok` rows that carried the text. That
+  warning is now skipped when a crawler row carries the page; the shell note about the browser
+  request stays.
 - **One fetch is a snapshot.** CDNs, A/B tests and bot management change answers; amazon.de gave four
   different answers to ten identical requests in one minute on 9 Dec 2026. When the first request meets
   a challenge the audit asks once more and reports it if the answer changed — the report prints the

@@ -412,3 +412,48 @@ test("an empty or hostless input is a usage error, not a TypeError", () => {
   assert.throws(() => toFetchableUrl(""), /URL is empty/);
   assert.throws(() => toFetchableUrl("http://"), /not a URL botglass can fetch/);
 });
+
+/**
+ * www.currys.co.uk, 1 Jan 2027: botglass's Chrome user agent got Cloudflare's
+ * block page (HTTP 403, "Attention Required! | Cloudflare", "Sorry, you have
+ * been blocked"), a different document from its challenge and from the site's
+ * page. Naming it is what lets the report say who refused whom.
+ */
+test("a Cloudflare block page is named from its title and block markers", () => {
+  const body =
+    `<title>Attention Required! | Cloudflare</title>` +
+    `<link rel="stylesheet" href="/cdn-cgi/styles/cf.errors.css" />` +
+    `<div id="cf-error-details"><h1>Sorry, you have been blocked</h1></div>`;
+  assert.equal(edgeMitigation({ server: "cloudflare" }, body), "Cloudflare block");
+  // The title alone can sit on a help page about the error, and the markers
+  // alone on a page quoting them.
+  assert.equal(
+    edgeMitigation({ server: "nginx" }, `<title>Attention Required! | Cloudflare</title><p>How to fix this error.</p>`),
+    null,
+  );
+  assert.equal(
+    edgeMitigation({ server: "cloudflare" }, `<p>If the edge says Sorry, you have been blocked you are seeing cf-error-details.</p>`),
+    null,
+  );
+});
+
+/**
+ * www.aliexpress.com, 1 Jan 2027: CCBot, Googlebot and meta-externalagent got
+ * Alibaba's punish page — HTTP 200, 2 kB of script, 0 words — whose only action
+ * is a JavaScript redirect to /_____tmd_____/punish?x5secdata=….
+ */
+test("Alibaba's punish captcha page is named from the punish path and its token", () => {
+  const body =
+    `<script>var url = "https://www.aliexpress.com///_____tmd_____/punish?x5secdata=xfgpfW8abc&x5step=1";` +
+    `window._config_ = {"action":"captcha"};window.location.replace(url);</script><!--rgv587_flag:sm-->`;
+  assert.equal(edgeMitigation({ server: "Tengine/AServer-Ingress" }, body), "Alibaba challenge");
+  // The path alone in an article about the page is not the gate document.
+  assert.equal(
+    edgeMitigation({ server: "nginx" }, `<p>Alibaba sends suspicious clients to /_____tmd_____/punish first.</p>`),
+    null,
+  );
+  assert.equal(
+    edgeMitigation({ server: "Tengine" }, `<script>window._config_ = {"action":"captcha"};</script><!--rgv587_flag:sm-->`),
+    null,
+  );
+});

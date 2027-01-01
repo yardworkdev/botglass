@@ -79,6 +79,19 @@ export function edgeMitigation(headers: Record<string, string>, body: string): s
   ) {
     return "Anubis challenge";
   }
+  // Alibaba's anti-bot "punish" page (Taobao, Tmall, AliExpress): HTTP 200
+  // from Tengine/AServer-Ingress and a 2 kB script page with no readable text
+  // whose only action is a JavaScript redirect to
+  // `/_____tmd_____/punish?x5secdata=…` (`action: "captcha"`, closed by the
+  // `rgv587_flag` comment). Measured 1 Jan 2027 on www.aliexpress.com: CCBot,
+  // Googlebot and meta-externalagent got this page (0 words, 2 kB) while a
+  // browser and the other five crawlers got the 520-word shop page, and
+  // 0.4.15 called those three rows "cloaked" and advised serving them the
+  // browser's text. The punish path together with an x5secdata token or the
+  // rgv587_flag trailer is the gate document itself.
+  if (/_____tmd_____\/punish/.test(body) && /(?:x5secdata=|rgv587_flag)/.test(body)) {
+    return "Alibaba challenge";
+  }
   // ToadMash's device check (toadmash.net) answers HTTP 200 with a small
   // "Verifying Device" page whose script and stylesheet come from
   // p.toadmash.net. Measured 29 Dec 2026 on www.thetimes.co.uk (redirecting to
@@ -117,6 +130,24 @@ export function edgeMitigation(headers: Record<string, string>, body: string): s
   const cloudflareMarker = /__cf_chl|cf-chl-|cf-browser-verification|<title[^>]*>\s*Just a moment/i.test(body);
   if (headers["cf-mitigated"] !== undefined || (isCloudflare(headers) && cloudflareMarker)) {
     return "Cloudflare challenge";
+  }
+  // Cloudflare's own refusal page is a different document from its challenge:
+  // HTTP 403 titled "Attention Required! | Cloudflare", heading "Sorry, you
+  // have been blocked", the cf-error-details wrapper and cf.errors.css. Its
+  // answer depends on the client: measured 1 Jan 2027 on www.currys.co.uk,
+  // Node's fetch with a Chrome user agent got this 6 kB, 127-word page, curl
+  // with the same user agent the 385 kB managed challenge, and PerplexityBot
+  // and CCBot the real 1,025-word shop page. 0.4.15 named no product at all
+  // and printed "The edge in front of your origin refused a plain request
+  // too (HTTP 403). Nothing below is a content verdict until that is
+  // answered." over two rows that were content verdicts. The title together
+  // with one of the block-page markers is the error document itself; a help
+  // page about it carries the title only.
+  if (
+    /<title[^>]*>\s*Attention Required!\s*\|\s*Cloudflare\s*<\/title>/i.test(body) &&
+    /(?:Sorry, you have been blocked|id="cf-error-details"|cf\.errors\.css)/.test(body)
+  ) {
+    return "Cloudflare block";
   }
   if (headers["x-vercel-mitigated"] !== undefined || /Vercel Security Checkpoint/.test(body)) {
     return "Vercel challenge";
@@ -274,6 +305,7 @@ const CHALLENGE_MITIGATIONS = new Set([
   "AWS WAF challenge",
   "AWS WAF captcha",
   "Anubis challenge",
+  "Alibaba challenge",
   "ToadMash device check",
   "Akamai Bot Manager challenge",
   "Fastly challenge",
@@ -284,11 +316,13 @@ export function isChallengeMitigation(name: string | null): boolean {
 }
 
 /**
- * Products whose refusal is a page served with HTTP 200 instead of an error
- * status. Imperva's incident page is answered to every client it refuses, so
- * the status alone cannot tell the gate from the content.
+ * Products whose refusal is a page, not an error status or a challenge: their
+ * block page is answered to every client they refuse, so the status alone
+ * cannot tell the gate from the content. Imperva's incident page arrives as
+ * HTTP 200, Akamai's reference line too, Cloudflare's "Sorry, you have been
+ * blocked" page as HTTP 403 — and its words are equally not the site's copy.
  */
-const BLOCK_MITIGATIONS = new Set(["Imperva block", "Akamai reference error"]);
+const BLOCK_MITIGATIONS = new Set(["Imperva block", "Akamai reference error", "Cloudflare block"]);
 
 export function isBlockMitigation(name: string | null): boolean {
   return name !== null && BLOCK_MITIGATIONS.has(name);

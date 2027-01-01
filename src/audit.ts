@@ -576,11 +576,21 @@ export function collectFindings(
     });
   } else if (baseline.status !== null && baseline.status >= 400) {
     const what = isRefusal(baseline.status)
-      ? "The edge in front of your origin refused a plain request too"
-      : "The URL returns an error to a plain request too";
+      ? "The edge in front of your origin refused a plain request"
+      : "The URL returns an error to a plain request";
+    // Some crawlers can be served a page while the plain request is refused:
+    // www.yahoo.co.jp answered the browser-named request and six crawlers
+    // HTTP 403 (a notice that the site is not available in the EEA) and
+    // Googlebot HTTP 200 with 230 words on 1 Jan 2027. "Nothing below is a
+    // content verdict" is false of that row, and "too" is false about the
+    // plain request, which was the one refused.
+    const letThrough = verdicts.filter((v) => v.verdict === "ok").map((v) => v.bot);
     findings.push({
       level: "error",
-      message: `${what} (HTTP ${baseline.status}). Nothing below is a content verdict until that is answered.`,
+      message:
+        letThrough.length > 0
+          ? `${what} (HTTP ${baseline.status}) while ${letThrough.join(", ")} got a page through it. The other rows show what the refusal sent them.`
+          : `${what} too (HTTP ${baseline.status}). Nothing below is a content verdict until that is answered.`,
     });
   } else if (baseline.status !== null && baseline.status >= 300 && baseline.status < 400) {
     // fetchAs follows redirects, so a 3xx that survives here had no Location
@@ -788,7 +798,12 @@ export function collectFindings(
     !isChallengeMitigation(baseline.mitigation) &&
     !isBlockMitigation(baseline.mitigation)
   ) {
-    if (baseline.wordCount === 0 && baseline.htmlBytes !== 0) {
+    if (baseline.wordCount === 0 && baseline.htmlBytes !== 0 && !crawlersGotThePage) {
+      // www.dazn.com (1 Jan 2027) answered the plain request with a 0-word
+      // application shell and all eight crawlers with an 822-word page: "The
+      // raw HTML has no readable text at all" described what the browser
+      // request got and contradicted eight rows that carried the text. The
+      // shell note above still says what the browser request got.
       findings.push({
         level: "warn",
         message:

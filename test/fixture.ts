@@ -275,6 +275,50 @@ const IMPERVA_BLOCK = `<html style="height:100%"><head><META NAME="ROBOTS" CONTE
 const AKAMAI_REFERENCE = "Reference  #18.1bd91102.1798803317.3b172a38";
 
 /**
+ * What www.currys.co.uk answered botglass's Chrome user agent on 1 Jan 2027:
+ * Cloudflare's own block page — HTTP 403, 6 kB, 127 words, <title>Attention
+ * Required! | Cloudflare</title>, heading "Sorry, you have been blocked", the
+ * cf-error-details wrapper and cf.errors.css. curl with the same user agent
+ * got the 385 kB managed challenge instead, and PerplexityBot and CCBot got
+ * the real 1,025-word shop page. 0.4.15 named no product and printed "The
+ * edge in front of your origin refused a plain request too (HTTP 403).
+ * Nothing below is a content verdict until that is answered." over two rows
+ * that were content verdicts.
+ */
+const CLOUDFLARE_BLOCK = `<!DOCTYPE html>
+<html lang="en-US"><head><title>Attention Required! | Cloudflare</title>
+<meta charset="UTF-8" /><meta name="robots" content="noindex, nofollow" />
+<link rel="stylesheet" id="cf_styles-css" href="/cdn-cgi/styles/cf.errors.css" />
+</head><body><div id="cf-wrapper"><div id="cf-error-details" class="cf-error-details-wrapper">
+<div class="cf-wrapper cf-header cf-error-overview"><h1 data-translate="block_headline">Sorry, you have been blocked</h1>
+<h2 class="cf-subheadline"><span data-translate="unable_to_access">You are unable to access</span> currys.co.uk</h2></div>
+<div class="cf-section cf-highlight"><p>You are unable to access currys.co.uk because this site is blocking your access. The owner of this site has restricted access to it.</p></div>
+<div class="cf-footer"><div class="cf-footer-item">Cloudflare Ray ID: <strong>a731bdbb9fe3ccda</strong></div>
+<div class="cf-footer-item">Performance &amp; security by <a href="https://www.cloudflare.com/5xx-error-landing">Cloudflare</a></div></div>
+</div></div></body></html>`;
+
+/**
+ * What www.aliexpress.com answered CCBot, Googlebot and meta-externalagent on
+ * 1 Jan 2027: HTTP 200 from Tengine/AServer-Ingress and a 2 kB script page
+ * with no readable text whose only action is a JavaScript redirect to
+ * /_____tmd_____/punish?x5secdata=… (action "captcha", rgv587_flag trailer).
+ * A browser and the other five crawlers got the 520-word shop page, and
+ * 0.4.15 called those three rows "cloaked" and advised serving them the
+ * browser's text.
+ */
+const ALIBABA_PUNISH = `<script>sessionStorage.x5referer = window.location.href;var url = window.location.protocol + "//www.aliexpress.com///_____tmd_____/punish?x5secdata=xfgpfW8testtoken&x5step=1";window.location.replace(url);window._config_ = {"action":"captcha","url":"https://www.aliexpress.com///_____tmd_____/punish?x5secdata=xfgpfW8testtoken&x5step=1"};</script><!--rgv587_flag:sm-->`;
+
+/**
+ * What www.dazn.com answered a plain browser request on 1 Jan 2027: HTTP 200
+ * from S3/CloudFront and a 102 kB application shell with 0 words of text, an
+ * empty <div id="root">-style mount and a bundle-sized inline script, while
+ * all eight crawlers got the 822-word page. 0.4.15 warned "The raw HTML has
+ * no readable text at all" next to eight `ok` rows that carried it.
+ */
+const ZERO_WORD_SHELL = `<!doctype html><html lang="en"><head><meta charset="utf-8"><title></title></head>
+<body><div id="root"></div><script>${"window.__boot=1;".repeat(1500)}</script></body></html>`;
+
+/**
  * What www.rakuten.co.jp answered on 1 Jan 2027: HTTP 200 with 167 kB of HTML
  * whose readable text is 9 words — the 5-word title and a hidden
  * no-JavaScript caution — the shop carried in data-* attributes and 33
@@ -624,6 +668,34 @@ export async function startFixture(options: FixtureOptions = {}): Promise<Fixtur
       // HTML document, no recognised mount node.
       case "/thin-big-document":
         return send(200, THIN_BIG_DOCUMENT);
+      // www.currys.co.uk on 1 Jan 2027: Cloudflare's block page (HTTP 403,
+      // "Attention Required! | Cloudflare") for the browser-named request and
+      // every crawler except PerplexityBot and CCBot, which got the page.
+      case "/cloudflare-block":
+        if (/PerplexityBot|CCBot/.test(ua)) return send(200, page("Shop", paragraphs(ARTICLE)));
+        res.writeHead(403, { "content-type": "text/html; charset=utf-8", server: "cloudflare" });
+        return res.end(CLOUDFLARE_BLOCK);
+      // The same block page served to every client, browser included.
+      case "/cloudflare-block-all":
+        res.writeHead(403, { "content-type": "text/html; charset=utf-8", server: "cloudflare" });
+        return res.end(CLOUDFLARE_BLOCK);
+      // www.aliexpress.com on 1 Jan 2027: Alibaba's punish captcha script for
+      // CCBot, Googlebot and meta-externalagent; a browser and the other bots
+      // get the shop page.
+      case "/alibaba-punish":
+        if (/CCBot|Googlebot|meta-externalagent/i.test(ua)) return send(200, ALIBABA_PUNISH);
+        return send(200, page("Shop", paragraphs(ARTICLE)));
+      // www.dazn.com on 1 Jan 2027: the plain request gets a 0-word shell and
+      // every crawler gets the article.
+      case "/zero-shell-for-browser":
+        if (/Chrome\//.test(ua)) return send(200, ZERO_WORD_SHELL);
+        return send(200, page("Server-rendered article", paragraphs(ARTICLE)));
+      // www.yahoo.co.jp on 1 Jan 2027: HTTP 403 to the browser-named request
+      // and six crawlers (a notice that the site is not available in the EEA)
+      // and HTTP 200 with the page for Googlebot.
+      case "/refused-with-googlebot":
+        if (/Googlebot/i.test(ua)) return send(200, page("Server-rendered article", paragraphs(ARTICLE)));
+        return send(403, page("Not available", "<p>This service is not available in your region.</p>"));
       // www.skyscanner.net on 31 Dec 2026: every client got a 307 to HUMAN's
       // (formerly PerimeterX) hosted captcha, a 1-word application shell.
       case "/human-redirect":
