@@ -239,10 +239,15 @@ export function adviceForPage(page: PageReport): string[] {
     // check the address against Google's published ranges. When Googlebot is the
     // only name refused and the AI crawlers were served, that is expected
     // behaviour seen from anywhere but Google, not a site blocking Google.
+    // Same test as the warning in audit.ts: every other crawler got an HTTP
+    // answer under 400. Counting only `ok` verdicts broke the tie on
+    // www.tiktok.com (1 Jan 2027), where seven robots-blocked crawlers got
+    // HTTP 200 and the warning called the 403 CDN verification while this
+    // line still said "check WAF/CDN bot rules".
     const googleAlone =
       blocked.length === 1 &&
       blocked[0] === "Googlebot" &&
-      page.verdicts.filter((verdict) => verdict.verdict === "ok").length >= 3;
+      page.bots.filter((bot) => bot.bot !== "Googlebot" && bot.status !== null && bot.status < 400).length >= 3;
     out.push(
       googleAlone
         ? `Googlebot got HTTP ${Array.from(statuses)[0] ?? "no answer"}${edge ? ` by ${edge}` : ""} while the AI crawlers were served: most CDNs verify Googlebot by address, so the name alone is refused. Check Search Console.`

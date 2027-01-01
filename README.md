@@ -154,7 +154,7 @@ The exit code stays 0 until you ask for a gate with `--fail-on` or `--max-js-onl
 | verdict | meaning | how it is decided |
 | --- | --- | --- |
 | `ok` | the crawler gets the page | 2xx, robots allows it, text matches a browser |
-| `js-dependent` | content arrives only after JavaScript | measured with `--render` (raw text under half of the rendered text, rendered page at least 50 words), otherwise a labelled heuristic (near-empty body plus an app mount node: `<div id="root">` and friends, a custom element ending in `-root` such as `<app-root>` or `<idp-root>`, or an empty `<main>`) |
+| `js-dependent` | content arrives only after JavaScript | measured with `--render` (raw text under half of the rendered text, rendered page at least 50 words), otherwise a labelled heuristic (near-empty body plus an app mount node: `<div id="root">` and friends, a custom element ending in `-root` such as `<app-root>` or `<idp-root>`, an empty `<main>`, or SvelteKit's `<div style="display: contents">` holding only its bootstrap script) |
 | `ua-generic` | the page is stripped for every client that is not a browser, so this crawler is not being singled out | a plain `curl` request receives the same short page (same text, or word counts within a few words of each other) while a browser gets materially more — the rule in front of the site is about clients, not about this crawler |
 | `cloaked` | the crawler gets different or far less text than a browser, and not because it is a bot | 5-word-shingle Jaccard similarity below 0.5 with at least 30 words on both sides, or a browser page of 100+ words while the crawler gets under a fifth — and the short page is *not* the one a plain `curl` request gets |
 | `challenged` | the edge answered a challenge page, not the content | a recognised challenge product signed the response and the text inside it is the interstitial itself — under 50 words for a CDN or WAF (AWS WAF answers `202` with `x-amzn-waf-action: challenge`, or `202` whose script-only body calls `AwsWafIntegration`; Cloudflare, Vercel, DataDome, HUMAN from its `px-captcha` element or its denial title next to the sensor script), ToadMash's device check (`<title>Verifying Device</title>` plus a script from `toadmash.net`, 14 words), Fastly's client challenge (`<title>Client Challenge</title>` plus an asset path under `/_fs-ch-<id>/`, 37 words), a redirect to HUMAN's hosted captcha (`/px/captcha-v2/…`, a 1-word shell), Akamai Bot Manager's bm-verify interstitial (a `bm-verify=` token plus `/_sec/verify?provider=interstitial` or `triggerInterstitialChallenge()`, 0 words), or Anubis's own proof-of-work page (`<script id="anubis_challenge">`, 65–186 words) — the request never reached the origin, and answering a challenge is something no crawler does |
@@ -370,6 +370,16 @@ it after comparing, so the next run measures against the newest state.
   whose only body elements are an empty `<header>`, an empty `<main id="sg1-sections">` and a
   `<template>`. The shell heuristic now matches any custom element ending in `-root` and an empty
   `<main>`; 0.4.15 called both "ok — server-rendered content, bot allowed".
+- **A client-rendered SvelteKit shell is an application shell too, and the Googlebot verification
+  line now matches its warning.** crates.io answered HTTP 200 with 5,989 bytes of SvelteKit HTML
+  whose only text is its 4-word `<title>`: the body is SvelteKit's empty
+  `<div style="display: contents">` holding only the bootstrap script that imports the app and calls
+  `kit.start()` (1 January 2027). With no id on the div the shell marker missed it, and 0.4.15
+  printed "ok — server-rendered content, bot allowed" on all eight rows. www.tiktok.com refused a
+  Googlebot-named request with HTTP 403 while the seven AI crawlers got HTTP 200 (robots.txt
+  disallows them): the warning read "That is what CDN verification of Googlebot looks like … check
+  Search Console before treating it as a block" while the fix line still said "check WAF/CDN bot
+  rules", because it counted `ok` rows rather than served ones.
 - **An instant meta refresh is followed like a redirect.** www.europarl.europa.eu answered a plain
   request to `/` with HTTP 200 and a 59-byte `<meta http-equiv="refresh" content="0; url=/portal/en" />`
   stub while every crawler got HTTP 403 from CloudFront (31 December 2026): the stub is 0 words, and

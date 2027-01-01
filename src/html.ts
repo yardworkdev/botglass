@@ -125,8 +125,13 @@ export interface ShellCheck {
 // <idp-root>, and www.orange.fr/portail a 1-word shell whose only body
 // elements are an empty <header>, an empty <main id="sg1-sections"> and a
 // <template>; both were called server-rendered content too.
+// SvelteKit's app template wraps the body in <div style="display: contents">;
+// a client-rendered SvelteKit site (crates.io, 1 Jan 2027) leaves that div
+// holding nothing but the bootstrap script that imports the app and calls
+// kit.start(), with 4 words of text (the title) and no id on the div, so it
+// read "ok — server-rendered content, bot allowed" on every row.
 const ROOT_MARKER =
-  /<div[^>]+id=["'](root|app|__next|__nuxt|react-root|svelte)["'][^>]*>|<(?:[a-z][a-z0-9]*-)+root\b[^>]*>|<main\b[^>]*>\s*<\/main>/i;
+  /<div[^>]+id=["'](root|app|__next|__nuxt|react-root|svelte)["'][^>]*>|<(?:[a-z][a-z0-9]*-)+root\b[^>]*>|<main\b[^>]*>\s*<\/main>|<div[^>]+style=["'][^"']*display:\s*contents[^"']*["'][^>]*>\s*<script\b[\s\S]*?<\/script>\s*<\/div>/i;
 
 /**
  * A guess, clearly labelled as one: a body with almost no text plus an empty

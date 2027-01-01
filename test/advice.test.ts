@@ -89,6 +89,29 @@ test("Googlebot alone refused while the AI names are served is not a Google bloc
   assert.ok((advice[0] as string).length <= 150, `too long for the terminal: ${(advice[0] as string).length}`);
 });
 
+test("Googlebot alone refused while the AI crawlers are only robots-blocked is still verification", () => {
+  // www.tiktok.com, 1 Jan 2027: Googlebot got HTTP 403 while the seven AI
+  // crawlers got HTTP 200 (robots-blocked). The warning called it CDN
+  // verification of Googlebot and the fix line told the owner to check
+  // WAF/CDN bot rules — the verdict was "ok" for none of the seven.
+  const page = makePage({
+    verdicts: [
+      ["GPTBot", "robots-blocked"],
+      ["OAI-SearchBot", "robots-blocked"],
+      ["ChatGPT-User", "robots-blocked"],
+      ["ClaudeBot", "robots-blocked"],
+      ["PerplexityBot", "robots-blocked"],
+      ["CCBot", "robots-blocked"],
+      ["Googlebot", "ua-blocked"],
+      ["meta-externalagent", "robots-blocked"],
+    ],
+    botStatuses: { Googlebot: 403 },
+  });
+  const advice = adviceForPage(page);
+  assert.match(advice[0] as string, /most CDNs verify Googlebot by address/);
+  assert.doesNotMatch(advice[0] as string, /check WAF\/CDN bot rules/);
+});
+
 test("Googlebot refused alongside an AI crawler stays a plain refusal", () => {
   const page = makePage({
     verdicts: [
