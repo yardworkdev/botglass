@@ -65,6 +65,31 @@ test("a mixed refusal names each HTTP status the crawlers actually got", () => {
   const advice = adviceForPage(page);
   assert.match(advice[0] as string, /4 crawlers were refused HTTP 403/);
   assert.match(advice[0] as string, /meta-externalagent was refused HTTP 402/);
+  assert.match(advice[0] as string, /a plain request \(no JavaScript\) got HTTP 403/);
+});
+
+test("a refusal with a different plain-request status names the plain request status, not \"the same\"", () => {
+  // www.politico.com and www.tumblr.com, 2 Jan 2027: the crawlers got HTTP 402
+  // or 406 while the plain request got HTTP 403; 0.4.16 said
+  // "a plain request (no JavaScript) got the same".
+  for (const code of [402, 406]) {
+    const page = makePage({
+      verdicts: [
+        ["GPTBot", "error"],
+        ["OAI-SearchBot", "error"],
+        ["ChatGPT-User", "error"],
+        ["ClaudeBot", "challenged"],
+        ["Googlebot", "challenged"],
+      ],
+      botStatuses: { GPTBot: code, "OAI-SearchBot": code, "ChatGPT-User": code, ClaudeBot: 403, Googlebot: 403 },
+      baselineStatus: 403,
+      baselineMitigation: "Cloudflare challenge",
+    });
+    const advice = adviceForPage(page);
+    assert.match(advice[0] as string, new RegExp(`3 crawlers were refused HTTP ${code}`));
+    assert.match(advice[0] as string, /a plain request \(no JavaScript\) got HTTP 403\./);
+    assert.doesNotMatch(advice[0] as string, /got the same/);
+  }
 });
 
 test("Googlebot alone refused while the AI names are served is not a Google block", () => {
