@@ -167,9 +167,17 @@ export function adviceForPage(page: PageReport): string[] {
         ([code, names]) =>
           `${collapseBots(names)} ${names.length === 1 ? "was" : "were"} refused HTTP ${code}${edge ? ` by ${edge}` : ""}`,
       );
-      out.push(
-        `${parts.join(", ")}; a plain request (no JavaScript) got the same. Check ${cause}, not robots.txt.`,
-      );
+      // The plain request can carry a different status than every crawler:
+      // on www.politico.com and www.tumblr.com (2 Jan 2027) the crawlers got
+      // HTTP 402 / 406 while a plain request got HTTP 403, and 0.4.16 still
+      // said "a plain request (no JavaScript) got the same".
+      const baselineStatus = page.baseline.status;
+      const sameAsPlain =
+        baselineStatus !== null && refused.every((name) => statusOf.get(name) === baselineStatus);
+      const plainRequest = sameAsPlain
+        ? "a plain request (no JavaScript) got the same"
+        : `a plain request (no JavaScript) got HTTP ${baselineStatus}`;
+      out.push(`${parts.join(", ")}; ${plainRequest}. Check ${cause}, not robots.txt.`);
     }
     if (answered.length > 0) {
       const status = statusOf.get(answered[0] as string) ?? null;
