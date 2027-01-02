@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.16 — 2027-01-02
 
 - **Cloudflare's block page was unnamed, Alibaba's punish captcha read as cloaking, and a refusal
   printed "Nothing below is a content verdict" over rows that had the page.** A 1 January 2027
